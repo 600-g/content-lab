@@ -23,7 +23,7 @@ SETTINGS_SCHEMA: list[dict] = [
     {"key": "NOTION_HUB_PAGE_ID", "label": "Notion 허브 페이지 ID", "kind": "id",
      "hint": "📒 AI 스킬 수집소"},
     {"key": "GEMMA_MODEL", "label": "Gemma 폴백 모델", "kind": "text",
-     "hint": "예: gemma4:26b · gemma4:e4b"},
+     "hint": "예: gemma4:e4b · exaone3.5:7.8b"},
     {"key": "GEMMA_TIMEOUT", "label": "Gemma 타임아웃(초)", "kind": "text",
      "hint": "로컬 LLM 콜드스타트 대비 — 기본 120"},
     {"key": "ADMIN_PIN", "label": "설정 창 PIN", "kind": "secret",

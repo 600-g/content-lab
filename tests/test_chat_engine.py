@@ -133,5 +133,21 @@ class ChatStreamProtocolTest(unittest.TestCase):
         self.assertIn("한도", evs[-1]["message"])
 
 
+
+class OllamaPayloadTest(unittest.TestCase):
+    """로컬 채팅 기본 모델(gemma4:e4b)은 thinking 계열 — think:false 가 빠지면 빈 답이 온다."""
+
+    def test_default_local_model_is_shared_gemma(self):
+        self.assertEqual(engine.DEFAULT_OLLAMA_MODEL, "gemma4:e4b")
+
+    def test_thinking_models_get_think_false(self):
+        for model in ("gemma4:e4b", "qwen3:4b", "deepseek-r1:8b"):
+            payload = engine._ollama_payload(model, [], with_tools=False)
+            self.assertIs(payload.get("think"), False, model)
+
+    def test_non_thinking_model_has_no_think_param(self):
+        payload = engine._ollama_payload("exaone3.5:7.8b", [], with_tools=False)
+        self.assertNotIn("think", payload)
+
 if __name__ == "__main__":
     unittest.main()

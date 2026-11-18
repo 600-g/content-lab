@@ -23,6 +23,10 @@ import requests
 from scripts import config_store
 from scripts.chat import history, tools
 
+# 로컬(Ollama) 채팅 기본 모델 — 두근 서비스 공통(company-hq·HQ 러너·omnifootball 과 같은 모델)
+DEFAULT_OLLAMA_MODEL = "gemma4:e4b"
+THINKING_MODEL_PREFIXES = ("gemma4", "qwen3", "deepseek-r1")
+
 logger = logging.getLogger(__name__)
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
@@ -102,7 +106,7 @@ def model_label(prov: Optional[str] = None) -> str:
         "claude_cli": str(config_store.get("chat.claude_model", "claude-opus-5")),
         "anthropic": str(config_store.get("chat.model", "claude-opus-4-8")),
         "gemini": str(config_store.get("chat.gemini_model", "gemini-2.5-flash")),
-        "ollama": str(config_store.get("chat.ollama_model", "qwen3:4b")),
+        "ollama": str(config_store.get("chat.ollama_model", DEFAULT_OLLAMA_MODEL)),
     }.get(prov, "")
     if not raw:
         return ""
@@ -740,17 +744,17 @@ def _ollama_payload(model: str, messages: list[dict], *, with_tools: bool = True
     }
     if with_tools:
         payload["tools"] = _ollama_tools()
-    # think 파라미터는 thinking 모델(qwen3/deepseek-r1)만 지원 — qwen2.5/gemma 에 보내면 400.
-    if model.startswith(("qwen3", "deepseek-r1")):
+    # think 파라미터는 thinking 모델(gemma4/qwen3/deepseek-r1)만 지원 — qwen2.5 등에 보내면 400.
+    if model.startswith(THINKING_MODEL_PREFIXES):
         payload["think"] = False  # 미설정 시 빈 응답 함정
     return payload
 
 
 def _loop_ollama(user_text: str, system: str, *, session_token: Optional[str],
                  tool_log: list[dict]) -> dict:
-    # 기본 qwen2.5:14b — tool calling 지원 + 비 thinking (영어 사고과정 dump 없음) + 한국어 준수.
+    # 기본 gemma4:e4b (2026-11-19 로컬 모델 통일 — 비교 시험에서 도구 호출·분류·속도 모두 qwen2.5:14b 이상).
     # 구 기본값 qwen3:4b 는 think:false 여도 영어 reasoning 을 답변 본문에 그대로 뱉는 사고 다발.
-    model = str(config_store.get("chat.ollama_model", "qwen2.5:14b"))
+    model = str(config_store.get("chat.ollama_model", DEFAULT_OLLAMA_MODEL))
     messages: list[dict] = [
         {"role": "system", "content": system + "\n\n반드시 한국어로만 답한다. 영어 문장 금지. "
          "사고 과정/분석 과정을 절대 출력하지 말고 최종 답변만 출력한다."},
