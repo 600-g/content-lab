@@ -27,6 +27,7 @@ from scripts.scraper import scrape, detect_source
 from scripts.scraper.router import MIN_TEXT_LEN
 from scripts.scraper import plain_text
 from scripts.analyzer import analyze
+from scripts.analyzer.prompt import BENCHMARK_NOTE_MAX, BENCHMARK_SLUG_SUFFIX
 from scripts.analyzer.claude_cli import call_claude_json
 from scripts.analyzer.merger import merge_with_existing
 from scripts.skill_builder import render_skill_md, install_skill, mirror_skill
@@ -184,6 +185,34 @@ def _confirm_semantic_merge(analysis, slug: str, cand_path: Path, log) -> bool:
         return False
 
 
+def _slug_is_benchmark(slug: str) -> bool:
+    """`-benchmark` 또는 충돌 회피로 붙은 `-benchmark-2` 꼴."""
+    return bool(re.search(re.escape(BENCHMARK_SLUG_SUFFIX) + r"(-\d+)?$", slug or ""))
+
+
+def _is_benchmark_skill(p) -> bool:
+    """SKILL.md 가 벤치마킹 탭 산출물인지 — frontmatter `kind: benchmark` 또는 슬러그 접미사.
+
+    접미사도 보는 이유: 큐레이션 refresh 가 LLM 으로 frontmatter 를 다시 쓰며 kind 줄을 잃어도
+    판별이 유지되게 (그 모듈은 이 작업 범위 밖이라 건드리지 않는다).
+    """
+    try:
+        path = Path(p)
+        if _slug_is_benchmark(path.parent.name):
+            return True
+        head = path.read_text(encoding="utf-8", errors="replace")[:1200]
+        fm = head.split("\n---", 1)[0] if head.startswith("---") else ""
+        return bool(re.search(r"^kind:\s*benchmark\s*$", fm, re.MULTILINE))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _benchmark_slug(slug: str) -> str:
+    """벤치마킹 스킬은 슬러그 끝에 -benchmark — 같은 주제의 일반 스킬과 이름 공간을 나눈다."""
+    slug = (slug or "").strip("-") or "untitled-skill"
+    return slug if _slug_is_benchmark(slug) else slug + BENCHMARK_SLUG_SUFFIX
+
+
 def collect(
     url: str = "",
     *,
@@ -191,6 +220,7 @@ def collect(
     title: str = "",
     register_notion: bool = True,
     skip_duplicate: bool = False,
+    note: str = "",
 ) -> dict:
     """전체 파이프라인. 실패 시 한글 사유 + 부분 성공 반환.
 
@@ -198,15 +228,30 @@ def collect(
     - url: 스크랩 대상 링크 (기존 경로)
     - text: 붙여넣은 본문. 스크랩 단계를 건너뛰고 바로 분석으로 간다.
             url 을 같이 주면 그 URL 이 출처로 기록된다 (본문만 손으로 옮긴 경우).
+    - note: v5.8 벤치마킹 — url 과 함께 "무슨 도구로 만들었나·어떻게 재현하나" 같은 설명/질문.
+            있으면 분석 프롬프트에 '사용자 요청(최우선 관점)' 으로 들어가고, 결과는 `<slug>-benchmark`
+            + frontmatter `kind: benchmark`. 중복 사다리는 **관점이 같은 스킬끼리만** 합병한다
+            (벤치마킹 ↔ 벤치마킹, 일반 ↔ 일반). 붙여넣기(text)와는 같이 쓰지 않는다.
     """
     log = logging.getLogger("collect")
     is_paste = bool((text or "").strip())
+    note = (note or "").strip()[:BENCHMARK_NOTE_MAX]
+    is_benchmark = bool(note)
+    if is_benchmark and (is_paste or not (url or "").strip()):
+        return {
+            "url": url, "stages": {}, "ok": False, "partial_ok": False,
+            "error_ko": "벤치마킹은 링크(URL)와 설명을 함께 넣어야 합니다 (붙여넣은 텍스트는 지원 안 함).",
+            "hint": "🔍 벤치마킹 탭에 분석할 링크와 질문을 넣어 주세요.",
+        }
     summary: dict = {
         "url": url,
         "stages": {},
         "ok": False,
         "partial_ok": False,  # 일부 단계만 성공
     }
+    if is_benchmark:
+        summary["input_kind"] = "benchmark"
+        summary["benchmark"] = True
 
     # ── 1. 스크랩 (붙여넣기 입력이면 생략) ─────────────────────────
     if is_paste:
@@ -280,6 +325,21 @@ def collect(
         }
         log.info("[1.5/5] 미디어 이해 완료 — +%d자, 실패 %d/%d", mres["added_chars"], len(failed), n_media)
 
+    # ── 1.6 첨부 따라가기 (본문에 걸린 드라이브 파일·PDF) ────────
+    # '본문은 소개, 알맹이는 첨부' 인 글이 껍데기 스킬이 되던 문제. 실패는 항목별 격리, 예외 없음.
+    if not is_paste and scrape_res.ok and (scrape_res.text or "").strip():
+        from scripts.scraper import attachments
+        ares = attachments.enrich(scrape_res)
+        if ares["items"]:
+            summary["stages"]["attachments"] = {
+                "stage": "첨부 자료",
+                "ok": any(i["ok"] for i in ares["items"]),
+                "items": len(ares["items"]),
+                "added_chars": ares["added_chars"],
+                "errors": [i["error"] for i in ares["items"] if not i["ok"]][:3],
+            }
+            log.info("[1.6/5] 첨부 %d건 — +%d자", len(ares["items"]), ares["added_chars"])
+
     text_len = len(scrape_res.text or "")
     # 붙여넣기 경로는 위에서 이미 stage 를 채웠다 — 덮어쓰면 '텍스트 입력' 라벨이 날아간다.
     if not is_paste:
@@ -332,7 +392,12 @@ def collect(
     # ── 2. 분석 ────────────────────────────────────────────────────
     log.info("[2/5] AI 분석 시작 (Claude → Gemini → Gemma)")
     summary["stages"]["analyze"] = {"stage": "AI 분석", "ok": None}
-    analysis = analyze(scrape_res.to_dict())
+    scrape_dict = scrape_res.to_dict()
+    if is_benchmark:
+        # 원본 meta 를 건드리지 않고 사본에만 싣는다 — build_prompt 가 이 키를 보고 벤치마킹 지시를 붙인다.
+        scrape_dict = {**scrape_dict, "meta": {**(scrape_dict.get("meta") or {}), "benchmark_note": note}}
+        log.info("[2/5] 벤치마킹 모드 — 사용자 요청 %d자", len(note))
+    analysis = analyze(scrape_dict)
     summary["stages"]["analyze"]["ok"] = analysis.ok
     summary["stages"]["analyze"]["provider"] = getattr(analysis, "provider", "")
     summary["stages"]["analyze"]["skill_name"] = analysis.skill_name
@@ -357,7 +422,17 @@ def collect(
         summary["stages"]["analyze"]["note"] = "등급 C — 참고용 (활용도 낮음)" + (f": {reason}" if reason else "")
         log.info("등급 C — 참고용으로 등록 진행: %s", reason[:100])
 
+    if is_benchmark:
+        analysis.skill_name = _benchmark_slug(analysis.skill_name)
+        analysis.raw["_benchmark"] = True
+        summary["stages"]["analyze"]["skill_name"] = analysis.skill_name
+
     # ── 3. 중복 감지 → 합병 ────────────────────────────────────────
+    # v5.8: 벤치마킹과 일반 스킬은 관점이 달라 서로 합병하지 않는다 (같은 URL 이라도).
+    # 슬러그 단계(①②③)는 -benchmark 접미사로 이름 공간이 갈려 있고, URL(④)·의미(⑤) 단계는 이 조건으로 거른다.
+    def _same_kind(p) -> bool:
+        return _is_benchmark_skill(p) == is_benchmark
+
     def _lab_origin(p) -> bool:
         """SKILL.md 가 content-lab 산출물인지 (frontmatter origin). 수동 설치 스킬 보호용."""
         try:
@@ -408,8 +483,15 @@ def collect(
             log.warning("슬러그는 같으나 내용 불일치(%s) → %s 로 신규 등록", base, analysis.skill_name)
             existing = None
 
+    if existing and not _same_kind(existing):
+        # 일반 스킬 슬러그가 우연히 -benchmark 로 끝나거나 그 반대 — 관점이 다르면 합병 금지.
+        base = analysis.skill_name
+        analysis.skill_name = _next_free_slug(base)
+        log.warning("관점 불일치(벤치마킹↔일반) 슬러그 %s → %s 로 신규 등록", base, analysis.skill_name)
+        existing = None
+
     if not existing:
-        existing = find_existing_by_url(url)
+        existing = find_existing_by_url(url, accept=_same_kind)
     # 위 두 단계가 모두 미스면 — 의미 임베딩 dedup 시도. 후보가 있으면 그 슬러그의
     # 기존 SKILL.md 경로를 existing 으로 채택.
     semantic_hit: str | None = None
@@ -420,12 +502,17 @@ def collect(
             # 범용 슬러그 스킬은 내용이 뒤섞여 있어 임베딩이 아무 주제에나 가깝게 나온다 —
             # 후보에서 배제하지 않으면 dedup 이 여기로 계속 빨려 들어간다.
             candidates = [c for c in candidates if c.slug not in GENERIC_SLUGS]
+            # 벤치마킹 ↔ 일반 교차 합병 금지 (슬러그 접미사로 빠르게, 아래 경로 확인에서 한 번 더)
+            candidates = [c for c in candidates
+                          if _slug_is_benchmark(c.slug) == is_benchmark]
             if candidates:
                 top = candidates[0]
                 gp = find_global_by_slug(top.slug)
                 if gp and not _lab_origin(gp):
                     gp = None  # 남의 스킬로는 합병 금지 — mirror 쪽만 후보
                 cand_path = gp or find_mirror_by_slug(top.slug)
+                if cand_path and not _same_kind(cand_path):
+                    cand_path = None
                 if cand_path and _confirm_semantic_merge(analysis, top.slug, cand_path, log):
                     existing = cand_path
                     semantic_hit = top.slug
@@ -446,6 +533,8 @@ def collect(
             return summary
         try:
             analysis = merge_with_existing(existing, analysis, url, scrape_res.source_type)
+            if is_benchmark:
+                analysis.raw["_benchmark"] = True   # merger 는 raw 를 새로 만든다 — 표시를 다시 싣는다
             summary["stages"]["merge"] = {
                 "stage": "중복 합병", "ok": True,
                 "existing": str(existing),
@@ -578,6 +667,7 @@ def collect(
         "category": analysis.category,
         "merged": bool(analysis.raw.get("_is_merged")),
         "source_count": len(analysis.raw.get("_merged_source_urls") or [url]),
+        "benchmark": is_benchmark,
     }
     # 스킬 라이브러리 — mirror 에 저장된 순간부터 게시판/검색/MCP 에 잡힌다.
     summary["post_url"] = f"/skill/{analysis.skill_name}"          # 사람이 읽는 게시글
@@ -599,7 +689,23 @@ def collect(
     return summary
 
 
-def main() -> int:
+def _check_benchmark_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """--benchmark/--note 조합 검증 — 실패면 parser.error (SystemExit 2)."""
+    note = (args.note or "").strip()
+    if args.benchmark and not note:
+        parser.error("--benchmark 에는 --note \"설명/질문\" 이 필요합니다")
+    if note:
+        if not args.url:
+            parser.error("벤치마킹(--note)에는 URL 이 필요합니다")
+        if args.text or args.text_file:
+            parser.error("벤치마킹(--note)은 --text/--text-file 과 같이 쓸 수 없습니다")
+        if len(note) > BENCHMARK_NOTE_MAX:
+            parser.error(f"--note 는 최대 {BENCHMARK_NOTE_MAX}자입니다 ({len(note)}자)")
+        if not re.match(r"^https?://\S+$", args.url.strip()):
+            parser.error("벤치마킹 URL 은 http(s) 링크여야 합니다")
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="콘텐츠랩 — URL 또는 붙여넣은 텍스트 → 스킬 자산화 (자동 합병)")
     parser.add_argument("url", nargs="?", default="",
@@ -610,9 +716,14 @@ def main() -> int:
     notion_grp = parser.add_mutually_exclusive_group()
     notion_grp.add_argument("--notion", action="store_true", help="Notion 등록 강제 (config 무관)")
     notion_grp.add_argument("--no-notion", action="store_true", help="Notion 등록 생략 (config 무관)")
+    parser.add_argument("--benchmark", action="store_true",
+                        help="벤치마킹 모드 — URL 의 결과물을 어떤 도구·기법으로 만들었는지 분석해 재현 스킬로 (--note 필수)")
+    parser.add_argument("--note", default="",
+                        help=f"벤치마킹 설명/질문 (최대 {BENCHMARK_NOTE_MAX}자). 주면 --benchmark 로 간주")
     parser.add_argument("--skip-duplicate", action="store_true")
     parser.add_argument("--log-level", default=os.getenv("LOG_LEVEL", "INFO"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    _check_benchmark_args(parser, args)
 
     setup_logging(args.log_level)
     # v4.5: 기본값은 config.json notion.register_on_collect (기본 False — SKILL.md 가 유일한 원본)
@@ -640,6 +751,7 @@ def main() -> int:
         title=args.title,
         register_notion=register_notion,
         skip_duplicate=args.skip_duplicate,
+        note=args.note,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1

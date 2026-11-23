@@ -27,7 +27,7 @@ class TransportTest(unittest.TestCase):
 
         self.dir = Path(tempfile.mkdtemp(prefix="mcp_tr_"))
         self.auth = AuthStore(self.dir / "auth.json")
-        self.code = self.auth.create_code("테스트")
+        self.code = self.auth.create_code("테스트", mcp=True)
         self.st = OAuthStore(self.dir / "oauth.json", auth_store=self.auth)
         self.access, _, _ = self.st.issue_tokens(
             {"client_id": "c1", "resource": RESOURCE, "scope": "skills:read",

@@ -34,34 +34,51 @@ CACHE_PATH = Path(__file__).resolve().parents[2] / "scripts" / "skills" / "embed
 _CACHE_LOCK = threading.Lock()
 _CACHE: dict[str, dict] = {}
 _CACHE_LOADED = False
+_CACHE_MTIME: float | None = None  # 마지막으로 읽거나 쓴 시점의 파일 mtime
+
+
+def _file_mtime() -> float | None:
+    try:
+        return CACHE_PATH.stat().st_mtime
+    except OSError:
+        return None
+
+
+def _sync_from_disk_locked() -> None:
+    """반드시 _CACHE_LOCK 안에서 호출. 다른 프로세스(curate·consolidate CLI)가
+    파일을 고쳤으면 다시 읽는다 — 안 그러면 상주 서버의 낡은 메모리 사본이
+    다음 저장 때 그 변경을 덮어쓴다 (2026-10-23 실사고: 4건 유실·4건 부활)."""
+    global _CACHE, _CACHE_LOADED, _CACHE_MTIME
+    mtime = _file_mtime()
+    if _CACHE_LOADED and mtime == _CACHE_MTIME:
+        return
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if mtime is not None:
+        try:
+            _CACHE = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("embeddings.json 파싱 실패 — 빈 캐시로 시작: %s", e)
+            _CACHE = {}
+    else:
+        _CACHE = {}
+    _CACHE_MTIME = mtime
+    _CACHE_LOADED = True
 
 
 def _ensure_cache_loaded() -> None:
-    global _CACHE, _CACHE_LOADED
-    if _CACHE_LOADED:
-        return
     with _CACHE_LOCK:
-        if _CACHE_LOADED:
-            return
-        CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        if CACHE_PATH.exists():
-            try:
-                _CACHE = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-            except Exception as e:  # noqa: BLE001
-                logger.warning("embeddings.json 파싱 실패 — 빈 캐시로 시작: %s", e)
-                _CACHE = {}
-        else:
-            _CACHE = {}
-        _CACHE_LOADED = True
+        _sync_from_disk_locked()
 
 
 def _save_cache() -> None:
     """반드시 _CACHE_LOCK 안에서 호출."""
+    global _CACHE_MTIME
     try:
         CACHE_PATH.write_text(
             json.dumps(_CACHE, ensure_ascii=False),
             encoding="utf-8",
         )
+        _CACHE_MTIME = _file_mtime()
     except Exception as e:  # noqa: BLE001
         logger.error("embeddings.json 저장 실패: %s", e)
 
@@ -143,6 +160,7 @@ def get_or_embed(slug: str, text: str) -> Optional[list[float]]:
     if vec is None:
         return None
     with _CACHE_LOCK:
+        _sync_from_disk_locked()
         _CACHE[slug] = {
             "vec": vec,
             "hash": h,
@@ -161,8 +179,8 @@ def all_cached() -> dict[str, dict]:
 
 def invalidate(slugs: list[str] | None = None) -> int:
     """slugs 가 None 이면 전체 캐시 비움. 리턴은 지운 개수."""
-    _ensure_cache_loaded()
     with _CACHE_LOCK:
+        _sync_from_disk_locked()
         if slugs is None:
             n = len(_CACHE)
             _CACHE.clear()

@@ -29,6 +29,9 @@
 </style>
 </head>
 <body>
+<!-- iOS 26~27 홈 화면 앱은 상태바 아래에 시스템 블러를 그린다(theme-color·status-bar-style 로는 못 막음).
+     맨 위에 화면 폭 전체·불투명·6px 이상인 고정 띠가 있으면 iOS 가 그 색으로 상태바를 칠하고 블러를 그리지 않는다 -->
+<div class="status-cover" aria-hidden="true"></div>
 <div class="bg-fx" aria-hidden="true"></div>
 <div class="login-wrap">
   <div class="login-card">

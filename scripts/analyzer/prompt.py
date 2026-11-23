@@ -12,6 +12,26 @@ CATEGORIES = [
     "프롬프트", "자동화", "콘텐츠", "디자인", "개발", "업무", "기타",
 ]
 GRADES = ["S", "A", "B", "C"]
+
+# 카테고리 정의 — 분석(신규 수집)·regrade(재판정)·카탈로그 설명이 모두 이것만 본다 (2026-11-23).
+# 정의 없이 이름만 주던 시절엔 "MCP·에이전트" 가 한 단어라도 나오면 자동화로 몰렸다 (자동화 37건 중 절반이 오분류).
+CATEGORY_DEFS = {
+    "프롬프트": "복붙 프롬프트 묶음·프롬프트 작성 원리. 결과물이 글·답변(텍스트)인 것",
+    "자동화": "사람이 매번 시키지 않아도 스스로 도는 것 — 예약·반복 루프·상주 봇·업무를 대신 처리하는 에이전트(브라우저·폰·메신저·영업)",
+    "콘텐츠": "영상·음성·음악·SNS 운영·글쓰기·마케팅 기획. 결과물이 영상/음성/게시물인 것",
+    "디자인": "이미지 생성·사진 변환·UI/화면 디자인·일러스트·픽셀아트·시각 자산. 결과물이 이미지·그림·화면인 것",
+    "개발": "Claude Code·Codex 등 코딩 도구 세팅(플러그인·MCP·스킬 설치·세션/토큰 관리)·앱/웹/게임 만들기·서버·배포",
+    "업무": "문서·조사·투자·생활 정보·회사 운영·정보 정리 습관 같은 실무 생산성",
+    "기타": "위 어디에도 맞지 않을 때만",
+}
+CATEGORY_GUIDE = (
+    "- category 7종 (택1) — 이름이 아니라 아래 정의로 고른다:\n"
+    + "".join(f"  · {k}: {v}\n" for k, v in CATEGORY_DEFS.items())
+    + "  · 헷갈리면 이 순서로 판정: ① 결과물이 이미지·그림·화면 시안 → 디자인 (작동하는 앱·웹·게임이면 개발), 영상/음성/게시물 → 콘텐츠"
+    " ② 설치·세팅 후 스스로 반복해서 도는가 → 자동화 ③ 코딩 도구·개발 환경 세팅 → 개발"
+    " ④ 복붙 프롬프트 모음이 핵심 → 프롬프트 ⑤ 나머지 실무 → 업무."
+    " 'MCP·에이전트·Claude Code' 라는 단어가 나온다는 이유만으로 자동화로 고르지 않는다."
+)
 DIFFICULTIES = ["초급", "중급", "고급"]
 AI_TOOLS = [
     "Claude", "GPT", "Gemini", "Midjourney", "Leonardo AI", "CapCut", "Canva",
@@ -141,7 +161,7 @@ ANALYSIS_PROMPT_TEMPLATE = """너는 AI 스킬 백과사전을 만드는 수집 
 [허용 옵션 — 정확히 일치, 자유형 금지]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-- category 7종 (택1): 프롬프트 / 자동화 / 콘텐츠 / 디자인 / 개발 / 업무 / 기타
+__CATEGORY_GUIDE__
 - ai_tools 14종 (해당하는 것만 0-5개, **이름 그대로**): Claude / GPT / Gemini / Midjourney / Leonardo AI / CapCut / Canva / Cursor / Codex / ComfyUI / Stable Diffusion / Ollama / Claude Code / 도구무관
 - difficulty 3종 (정확히 택1): 초급 / 중급 / 고급
 
@@ -169,6 +189,8 @@ ANALYSIS_PROMPT_TEMPLATE = """너는 AI 스킬 백과사전을 만드는 수집 
 응답은 반드시 위 JSON 구조만. 다른 텍스트 절대 포함 금지.
 body_md 안에 callout 을 다시 넣지 마라 — callout 은 별도 필드다.
 """
+ANALYSIS_PROMPT_TEMPLATE = ANALYSIS_PROMPT_TEMPLATE.replace("__CATEGORY_GUIDE__", CATEGORY_GUIDE)
+
 
 
 # 붙여넣기 입력은 웹페이지 스크랩과 성격이 다르다 — 원본 URL 이 없고, 사용자가 이미
@@ -184,8 +206,63 @@ PASTE_CONTEXT = """
 """
 
 
+# v5.8 벤치마킹 탭 — 링크 + 사용자 설명/질문. 결과물(영상·글)을 "어떻게 만들었나" 관점으로 뜯어본다.
+# 새 대제목을 만들지 않는다 — 벤치마킹 내용은 ALLOWED_HEADINGS 안의 ### 소제목으로 들어간다.
+BENCHMARK_NOTE_MAX = 2000   # app.py /api/collect 와 CLI 가 같은 상한을 쓴다
+BENCHMARK_SLUG_SUFFIX = "-benchmark"
+
+BENCHMARK_HEADER = """[🔍 벤치마킹 요청 — 사용자 요청이 최우선 관점]
+{note}
+(이 요청에 답하는 것이 이번 분석의 목적이다. 자세한 작성 지시는 맨 아래 '벤치마킹 모드' 절)
+
+"""
+
+BENCHMARK_CONTEXT = """
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔍 벤치마킹 모드 (위 일반 규칙보다 우선하는 관점 — 단, 대제목·JSON 형식 규칙은 그대로)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[사용자 요청 (최우선 관점)]
+{note}
+
+이번 수집은 원본을 요약하는 일반 스킬화가 아니라 **벤치마킹**이다. 원본(영상·글·화면)을
+'결과물' 로 보고 **무엇으로·어떻게 만들었는지** 뜯어본 뒤, 사용자가 똑같이 재현할 수 있게 쓴다.
+대제목은 위 허용 목록만 쓰고, 벤치마킹 내용은 그 안의 ### 소제목으로 넣는다:
+
+- ## 이게 뭔가요?
+  - 맨 앞 `### 질문에 대한 답` — 사용자 요청에 대한 직접 답을 먼저 2~5문장.
+  - `### 쓰인 도구·기법 추정` — 표 `| 요소 | 도구·모델·스킬·기법 | 판단 | 근거 |`
+    · 판단 칸은 **확실**(원본에 이름·화면·워터마크·설명·자막으로 직접 나옴) 또는 **추정**(결과물의 특징으로 미루어 봄) 둘 중 하나
+    · 근거 칸에는 원본의 어떤 장면·문구·특징을 보고 판단했는지 구체적으로
+    · 추정 후보가 여럿이면 한 칸에 후보를 나열 (예: "Kling 또는 Runway Gen-4 (추정)")
+- ## 따라하기 — 재현 절차. 같은 결과를 내기 위한 단계(준비물·도구 → 소재 → 생성/편집 → 마무리·업로드).
+  프롬프트가 필요하면 복붙 가능한 코드블록으로 쓰되, 원본에 없던 것을 새로 쓴 경우 "재현용 예시 프롬프트" 라고 밝힌다.
+- ## 활용 예시 — 이 기법을 내 콘텐츠에 응용하는 시나리오 1~3개.
+- ## 💡 아이디어 — `### 대체 도구` 표나 목록 (💰 유료 / ✅ 무료 대안 표기).
+- ## 주의사항 — 추정의 한계(원본만으로 확인할 수 없는 것), 저작권·초상권·플랫폼 정책.
+
+규칙:
+- **추정을 사실처럼 쓰지 마라.** 원본에서 확인되지 않은 도구·모델 이름은 반드시 "추정" 으로 표시한다.
+- 원본에서 확인할 수 없는 것을 지어내지 마라 (실제 사용 프롬프트 원문·정확한 설정값·제작자 발언 등).
+- 사용자 요청이 특정 질문을 하면 그 질문에 먼저 답하고, 나머지 관점은 보조로 둔다.
+- skill_title_ko 는 재현 대상이 드러나게 (예: "AI 댄스 릴스 똑같이 만들기"). skill_name 은 영문 kebab-case —
+  끝의 -benchmark 는 시스템이 붙이니 넣지 않아도 된다.
+- callout 은 "이 스킬은 ○○ 결과물을 △△로 재현하는 벤치마킹 스킬입니다" 톤.
+"""
+
+
+def benchmark_note_of(scrape_dict: dict) -> str:
+    """scrape_dict.meta.benchmark_note — 벤치마킹 잡이 아니면 빈 문자열."""
+    meta = scrape_dict.get("meta") or {}
+    return str(meta.get("benchmark_note") or "").strip()[:BENCHMARK_NOTE_MAX]
+
+
 def build_prompt(scrape_dict: dict) -> str:
-    """ScrapeResult.to_dict() → 분석 프롬프트."""
+    """ScrapeResult.to_dict() → 분석 프롬프트.
+
+    meta.benchmark_note 가 있으면 벤치마킹 모드 — 사용자 요청을 맨 앞(최우선 관점)과
+    맨 뒤(작성 지시) 양쪽에 넣는다. .format 대신 replace 로 넣어 note 속 중괄호가 깨지지 않게.
+    """
     meta = scrape_dict.get("meta") or {}
     is_paste = scrape_dict.get("source_type") == "text" or meta.get("input_kind") == "paste"
     url = scrape_dict["url"]
@@ -199,4 +276,9 @@ def build_prompt(scrape_dict: dict) -> str:
         title=scrape_dict.get("title", "") or "(제목 없음)",
         text=(scrape_dict.get("text") or "")[:150000],
     )
-    return base + PASTE_CONTEXT if is_paste else base
+    prompt = base + PASTE_CONTEXT if is_paste else base
+    note = benchmark_note_of(scrape_dict)
+    if note:
+        prompt = (BENCHMARK_HEADER.replace("{note}", note) + prompt
+                  + BENCHMARK_CONTEXT.replace("{note}", note))
+    return prompt

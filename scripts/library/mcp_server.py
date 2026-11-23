@@ -96,6 +96,12 @@ TOOLS = [
                     "type": "string",
                     "description": "선택 필터: 프롬프트|자동화|콘텐츠|디자인|개발|업무|기타",
                 },
+                "sort": {
+                    "type": "string",
+                    "enum": ["relevance", "recent", "updated"],
+                    "description": "relevance(기본) · recent(최근 추가된 순) · updated(최근 갱신 순). "
+                                   "'최근에 넣은 스킬 중에서' 류 질문이면 recent.",
+                },
             },
             "required": ["query"],
         },
@@ -117,6 +123,12 @@ TOOLS = [
             "properties": {
                 "category": {"type": "string", "description": "프롬프트|자동화|콘텐츠|디자인|개발|업무|기타"},
                 "grade": {"type": "string", "description": "S|A|B|C"},
+                "sort": {
+                    "type": "string",
+                    "enum": ["relevance", "recent", "updated"],
+                    "description": "recent = 최근 추가된 순, updated = 최근 갱신 순 (기본은 슬러그 순)",
+                },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "최대 건수 (기본 전체)"},
             },
             "required": [],
         },
@@ -184,10 +196,10 @@ def _http_error_json(e: urllib.error.HTTPError) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
-def _local_search(query: str, k: int, category: str) -> dict:
+def _local_search(query: str, k: int, category: str, sort: str = "") -> dict:
     lib_index, lib_search = _local()
     idx = lib_index.get_index(LOCAL_ROOT)
-    return lib_search.search(query, k=k, category=category or None, index=idx)
+    return lib_search.search(query, k=k, category=category or None, sort=sort or "relevance", index=idx)
 
 
 def _local_get_raw(slug: str) -> Optional[str]:
@@ -196,27 +208,27 @@ def _local_get_raw(slug: str) -> Optional[str]:
     return rec.raw_md if rec else None
 
 
-def _local_list(category: str, grade: str) -> list[dict]:
+def _local_list(category: str, grade: str, sort: str = "") -> list[dict]:
     lib_index, _ = _local()
     idx = lib_index.get_index(LOCAL_ROOT)
-    items = idx.filter(category=category or None, grade=(grade or "").upper() or None)
+    items = idx.filter(category=category or None, grade=(grade or "").upper() or None, sort=sort or "relevance")
     return [r.meta() for r in items]
 
 
-def backend_search(query: str, k: int, category: str) -> tuple[dict, str]:
+def backend_search(query: str, k: int, category: str, sort: str = "") -> tuple[dict, str]:
     if _FORCE_LOCAL:
-        return _local_search(query, k, category), "inproc"
+        return _local_search(query, k, category, sort), "inproc"
     try:
-        return _http_get("/api/library/search", {"q": query, "k": k, "category": category}), "http"
+        return _http_get("/api/library/search", {"q": query, "k": k, "category": category, "sort": sort}), "http"
     except urllib.error.HTTPError as e:
         data = _http_error_json(e)
         if data is not None:
             return data, "http"
         _log(f"HTTP {e.code} 비 JSON 응답 (라이브러리 API 미배포 서버) → 로컬 인덱스 폴백")
-        return _local_search(query, k, category), "local"
+        return _local_search(query, k, category, sort), "local"
     except Exception as e:  # noqa: BLE001
         _log(f"HTTP 실패({e.__class__.__name__}) → 로컬 인덱스 폴백")
-        return _local_search(query, k, category), "local"
+        return _local_search(query, k, category, sort), "local"
 
 
 def backend_get(slug: str) -> tuple[Optional[str], str]:
@@ -238,21 +250,21 @@ def backend_get(slug: str) -> tuple[Optional[str], str]:
         return _local_get_raw(slug), "local"
 
 
-def backend_list(category: str, grade: str) -> tuple[list[dict], str]:
+def backend_list(category: str, grade: str, sort: str = "") -> tuple[list[dict], str]:
     if _FORCE_LOCAL:
-        return _local_list(category, grade), "inproc"
+        return _local_list(category, grade, sort), "inproc"
     try:
-        data = _http_get("/api/library/skills", {"category": category, "grade": grade})
+        data = _http_get("/api/library/skills", {"category": category, "grade": grade, "sort": sort})
         return data.get("items", []), "http"
     except urllib.error.HTTPError as e:
         data = _http_error_json(e)
         if data is not None:
             raise BackendError(f"HTTP {e.code}: {data.get('error') or ''}".rstrip(": ")) from e
         _log(f"HTTP {e.code} 비 JSON 응답 (라이브러리 API 미배포 서버) → 로컬 인덱스 폴백")
-        return _local_list(category, grade), "local"
+        return _local_list(category, grade, sort), "local"
     except Exception as e:  # noqa: BLE001
         _log(f"HTTP 실패({e.__class__.__name__}) → 로컬 인덱스 폴백")
-        return _local_list(category, grade), "local"
+        return _local_list(category, grade, sort), "local"
 
 
 # ── 포맷 ────────────────────────────────────────────────────────
@@ -264,14 +276,20 @@ def _mode_tag(mode: str) -> str:
 def fmt_search(res: dict, mode: str) -> str:
     if not res.get("ok"):
         raise BackendError(res.get("error", "검색 실패"))
+    sort = res.get("sort") or "relevance"
+    sort_tag = {"recent": " · 최근 추가순", "updated": " · 최근 갱신순"}.get(sort, "")
     lines = [
         f"🔎 '{res.get('query')}' — {len(res.get('results', []))}건 / 인덱스 {res.get('total_indexed')}건"
-        f"{' · 의미검색 포함' if res.get('semantic_used') else ' · 키워드만'}{_mode_tag(mode)}"
+        f"{' · 의미검색 포함' if res.get('semantic_used') else ' · 키워드만'}{sort_tag}{_mode_tag(mode)}"
     ]
     for i, r in enumerate(res.get("results", []), start=1):
+        dates = f"등록 {r.get('created')}" if r.get("created") else ""
+        if r.get("updated") and r.get("updated") != r.get("created"):
+            dates += f" · 갱신 {r.get('updated')}"
         lines.append(
             f"\n{i}. {r.get('title')}  [{r.get('slug')}]\n"
-            f"   등급 {r.get('grade') or '-'} · {r.get('category')} · {', '.join(r.get('ai_tools') or []) or '도구 미지정'}\n"
+            f"   등급 {r.get('grade') or '-'} · {r.get('category')} · {', '.join(r.get('ai_tools') or []) or '도구 미지정'}"
+            f"{' · ' + dates if dates else ''}\n"
             f"   {r.get('description', '')}\n"
             + (f"   ↳ {r.get('snippet')}\n" if r.get("snippet") else "")
             + f"   get_skill(\"{r.get('slug')}\") 로 본문 · 사람용 게시글 {LINK_BASE_URL}/skill/{r.get('slug')}"
@@ -281,14 +299,25 @@ def fmt_search(res: dict, mode: str) -> str:
     return "\n".join(lines)
 
 
-def fmt_list(items: list[dict], mode: str) -> str:
-    lines = [f"📚 스킬 {len(items)}건{_mode_tag(mode)}"]
+def fmt_list(items: list[dict], mode: str, sort: str = "") -> str:
+    sort_tag = {"recent": " · 최근 추가순", "updated": " · 최근 갱신순"}.get(sort, "")
+    lines = [f"📚 스킬 {len(items)}건{sort_tag}{_mode_tag(mode)}"]
     for r in items:
-        lines.append(f"- [{r.get('slug')}] {r.get('title')} — 등급 {r.get('grade') or '-'} · {r.get('category')}")
+        date = f" · {r.get('created')}" if sort == "recent" and r.get("created") else (
+            f" · {r.get('updated')}" if sort == "updated" and r.get("updated") else "")
+        lines.append(f"- [{r.get('slug')}] {r.get('title')} — 등급 {r.get('grade') or '-'} · {r.get('category')}{date}")
     return "\n".join(lines)
 
 
 # ── 도구 실행 ────────────────────────────────────────────────────
+
+_SORTS = ("relevance", "recent", "updated")
+
+
+def _clamp_sort(v: Any) -> str:
+    s = str(v or "").strip().lower()
+    return s if s in _SORTS else ""
+
 
 def _clamp_k(v: Any) -> int:
     try:
@@ -304,7 +333,8 @@ def call_tool(name: str, args: dict) -> tuple[str, bool]:
             query = str(args.get("query", "")).strip()
             if len(query) < 2:
                 return "query 는 2자 이상이어야 합니다.", True
-            res, mode = backend_search(query, _clamp_k(args.get("k", 5)), str(args.get("category", "") or ""))
+            sort = _clamp_sort(args.get("sort"))
+            res, mode = backend_search(query, _clamp_k(args.get("k", 5)), str(args.get("category", "") or ""), sort)
             return fmt_search(res, mode), False
         if name == "get_skill":
             slug = str(args.get("slug", "")).strip()
@@ -315,8 +345,12 @@ def call_tool(name: str, args: dict) -> tuple[str, bool]:
                 return f"스킬 없음: {slug} — search_skills 로 먼저 찾아보세요.", True
             return raw + _mode_tag(mode), False
         if name == "list_skills":
-            items, mode = backend_list(str(args.get("category", "") or ""), str(args.get("grade", "") or ""))
-            return fmt_list(items, mode), False
+            sort = _clamp_sort(args.get("sort"))
+            items, mode = backend_list(str(args.get("category", "") or ""), str(args.get("grade", "") or ""), sort)
+            limit = args.get("limit")
+            if isinstance(limit, int) and limit > 0:
+                items = items[:limit]
+            return fmt_list(items, mode, sort), False
         if _digimon is not None and name in _digimon.TOOL_NAMES:
             return _digimon.call(name, args)
         return f"알 수 없는 도구: {name}", True

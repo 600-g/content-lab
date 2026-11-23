@@ -48,7 +48,7 @@ venv/bin/python -m unittest discover -s tests -t .
 venv/bin/python -m unittest tests.test_mcp_transport -v
 venv/bin/python -m unittest tests.test_mcp_transport.TransportTest.test_bad_token_is_401
 
-# 라이브러리 — 토큰부터 발급 (게이트 안이라 없으면 401)
+# 라이브러리 — 토큰부터 발급 (게이트 안이라 없으면 401). 도서관 API 만 쓰면 일반 코드로 충분, 다른 /api 는 role="admin"
 TOKEN=$(venv/bin/python -c 'from scripts.auth_store import get_store;s=get_store();print(s.redeem(s.create_code("로컬 작업")))')
 curl -s -H "X-Auth-Token: $TOKEN" "localhost:5050/api/library/search?q=인스타+릴스&k=5" | python3 -m json.tool
 curl -s -H "X-Auth-Token: $TOKEN" "localhost:5050/api/library/skills/<slug>?format=raw"
@@ -57,6 +57,8 @@ venv/bin/python -m scripts.library stats
 venv/bin/python -m scripts.library build-catalog --out logs/catalog.html
 venv/bin/python -m scripts.library.repair sources            # 이중 출처 점검 (dry-run) · --apply 로 수선. mirror + 글로벌 동시, 멱등
 venv/bin/python -m scripts.library.regrade                   # 등급 재판정 — dry-run 기본, --apply --recategorize 로 적용
+venv/bin/python -m scripts.library.curate                    # 격주 큐레이션(현재 기준 최신화·보관) — dry-run 기본. launchd com.doogeun.skill-curate 가 매주 월 04:30 --apply
+venv/bin/python -m scripts.library.curate --restore <slug>   # 보관함(skills_archive/, 사이트 /archive) → 라이브러리 복귀
 venv/bin/python -m scripts.library.consolidate --dry-run <keeper> <absorbed>   # ⚠️ 이건 반대로 적용이 기본이다 — 먼저 --dry-run
 venv/bin/python -m scripts.library.consolidate <keeper> <absorbed>             #    absorbed 를 즉시 rmtree (백업 logs/backup_consolidate_*)
 source venv/bin/activate && python -m scripts.library.consolidate --content 합성본.md <keeper> <a> <b> …  # 묶음 전체를 새로 쓴 한 문서로 교체 (검사 통과해야 적용, --dry-run 은 검사만)
@@ -66,7 +68,11 @@ claude mcp add --scope user skill-library -e AISKILLBOX_TOKEN="$TOKEN" -- python
 #   외부 기기는 -e AISKILLBOX_URL=https://aiskillbox.600g.net 추가. 폴백 여부는 검색 결과 헤더("의미검색 포함" 이면 정상)
 
 # 초대코드 (삭제 = 그 코드로 붙은 기기·커넥터 전부 즉시 로그아웃)
-venv/bin/python -m scripts.auth_store create "폰" && venv/bin/python -m scripts.auth_store list
+# v5.7 권한: 새 코드 기본 = 일반(도서관만)·MCP 꺼짐. 일반 코드의 허용 경로는 auth_routes.py:_USER_EXACT/_USER_PREFIX (밖은 관리자 전용)
+venv/bin/python -m scripts.auth_store create "폰" --admin --mcp && venv/bin/python -m scripts.auth_store list
+venv/bin/python -m scripts.auth_store set <code> --user --mcp      # 권한 변경 (웹: ⚙️ 설정 → 초대코드 체크박스)
+#   MCP 를 켠 코드는 /connect 탭에서 (1) Claude Code: 코드 자체를 Bearer 로 원격 /mcp 에 붙이고
+#   (2) claude.ai: 자기 전용 OAuth 클라이언트를 셀프 발급한다. MCP 해제·코드 삭제 = 둘 다 즉시 끊김
 # 전 기기 로그아웃 복구: /login → "관리자 첫 등록" 에 ADMIN_PIN
 
 # 원격 MCP 커넥터 (claude.ai)
@@ -95,12 +101,14 @@ git status --short && git log --oneline origin/main..HEAD
 
 ```
 URL (CLI / 웹 / Telegram)                      텍스트 붙여넣기 (웹 [✍️ 텍스트] 탭 / CLI --text)
+  (+ note = 벤치마킹: 웹 [🔍 벤치마킹] 탭 / CLI --benchmark --note → 같은 경로, 분석 프롬프트에 사용자 요청 최우선 · `<slug>-benchmark`+`kind: benchmark` · 같은 관점끼리만 합병)
   ↓                                              ↓
 scripts/scraper/router.py                      scripts/scraper/plain_text.py (스크랩 생략, paste://<sha16>)
   IG embed 선행 → 사전차단 2종 → 전용 스크래퍼 → Playwright×2 → requests → Jina 4단
   각 결과를 pick_best() 로 겨룬다 (임계 미달 ≠ 부재, gotcha 38). MIN_TEXT_LEN=500 (env SCRAPER_MIN_TEXT_LEN)
   ↓ ScrapeResult
 scripts/analyzer/media_understand.py ── meta["media"] 가 있을 때만. 영상 → Gemini Files API, 슬라이드 → Claude(Read) → Gemini, 유튜브 → URL
+scripts/scraper/attachments.py ── 본문에 걸린 드라이브 **파일**·https `.pdf` 링크만, 최대 2건, 한 단계만 따라가 본문 뒤에 덧붙인다 (일반 링크는 안 따라감 — 무관한 페이지가 섞이면 dedup 자석이 된다)
   ↓ (500자 게이트는 이 뒤)
 scripts/analyzer/gemini.py:analyze ── Claude Sonnet 5(claude -p) → Gemini Flash → Flash Lite → Gemma(로컬)
   ↓ AnalysisResult
@@ -127,6 +135,8 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 
 - **인덱스**(`library/index.py`): `skills/*/SKILL.md` → frozen 레코드. 무효화 키는 `f"{파일수}-{mtime 초}-{슬러그 디렉터리명 crc32}"` — **본문 내용은 키에 없다.** `cp -p` 복원이나 같은 초 안의 연속 수정은 감지되지 않는다 → `get_index(force=True)` 또는 재기동.
 - **검색**(`library/search.py`): 한글 2-gram BM25(title×3/desc×2/meta×1.5/body×1) + `scripts/skills/embeddings.json` 코사인 + RRF 융합. 임베딩 실패는 키워드만으로 강등되고 응답 `semantic_skip_reason` 에 사유가 실린다.
+- **별칭 사전**(`library/aliases.py:ALIAS_GROUPS`) 이 색인·질의 양쪽 토큰에 정규 토큰을 덧붙인다 (클로드↔claude, 지피티↔gpt …). 카탈로그 JS 는 같은 표를 `data-aliases` 로 받는다 — **JS 에 베끼지 않는다.** 일반 명사는 넣지 않는다(과매칭).
+- **카탈로그 검색은 서버 토크나이저의 JS 복제 + 입력 350ms 뒤 `/api/library/search` 호출**로 의미 매치를 '관련' 배지로 합친다 (`/archive` 는 호출 안 함). 정렬 `recent` 는 frontmatter `created:`(최초 등록일, 수집 시 기록·구스킬은 git 최초 커밋일 백필) · `updated` 는 mtime. created 가 없으면 mtime 날짜로 폴백하므로 **NEW 배지가 몰리면 백필(`curate --backfill-created`)이 빠진 것**이다.
 - **질의 임베딩은 `@lru_cache`** — **실패(None)도 캐시된다.** 키를 고쳐도 같은 검색어로는 프로세스 수명 내내 키워드만이다. 검증은 다른 검색어로 하거나 재기동.
 - **임베딩 호출은 Gemini 쿼터 게이트 밖이다.** `logs/gemini_quota.json` 게이트는 generateContent 전용. 사이트·MCP·채팅 검색이 **질의마다 embedContent 1콜**을 공유 키로 태운다 (`embedder.py` 는 429 면 WARNING 한 줄 + None).
 
@@ -171,6 +181,9 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 - `chat/tools.py:OP_COMMANDS` — 채팅이 실행할 수 있는 운영 명령 화이트리스트 3종(`restart_aiskillbox` · `reinstall_skills` · `gemini_quota_status`). 여기 없으면 못 돌린다.
 - `chat/fix_runner.py` — 서버와 분리 프로세스. `claude -p` 로 고치고 py_compile + 재스크랩 + node --check 검증, 실패 시 건드린 파일만 원복, 성공 시 kickstart. 동시 1건·15분·스냅샷 5개. `~/.claude-aibox` 폴더가 있으면 `CLAUDE_CONFIG_DIR` 로 별도 계정.
 - `scripts/{add_quick_card,batch_apply,batch_scrape_24,cleanup_pages,merge_duplicates,migrate_to_v22,rebuild_clean,rebuild_safe}.py` — 2026-05~08 일회성. **재실행 금지.** `sync_hub.py`·`oneshot/scan_existing_dedup.py` 만 현행.
+- `library/curate.py` — 격주 큐레이션. 판정 기준은 코드가 아니라 `library/curate_reference.md`(현재/구세대 모델 목록) — **모델이 바뀌면 그 파일만 고친다.** archive 는 confidence high 만, 1회 상한 `MAX_ARCHIVE`, refresh 는 `validate_refresh`(슬러그·출처 합집합·제목·길이 50%) 통과해야 적용. 쿨다운은 `logs/curate_state.json`(frontmatter 가 아니라 — 'current' 판정이 mtime 을 건드리면 '최근 갱신' 정렬이 깨진다). 호출 간 `SLEEP_SECONDS` 는 119 가드(10분 150K) 때문 — 줄이면 자동 실행 급등 경보가 뜬다.
+- **카테고리 기준은 `analyzer/prompt.py:CATEGORY_DEFS` 하나** — 분석·regrade·merger 프롬프트가 `CATEGORY_GUIDE` 로 같이 쓴다(이름만 주면 자동화로 몰린다, 2026-11-23). 주간 점검은 `curate --apply` 끝의 `_maybe_category_pass`(최근 8일 등록분, 등급 유지). 전수 재분류: `regrade --recategorize --keep-grade --keep-mtime` (mtime 보존이라 적용 후 kickstart 필요).
+- `skills_archive/` — 큐레이션이 내린 스킬. 인덱스(`index.py:MIRROR_DIR`) 밖이라 검색·MCP 에 안 뜨고 `/archive`·`/api/library/archive`·`/skill/<slug>` 로만 읽힌다. 글로벌 사본은 origin content-lab 인 것만 지운다.
 - `.claude/worktrees/` — v4.5 시절 전체 사본. gitignore 라 커밋은 안 되지만 파일은 실재.
 
 ## Environment
@@ -183,7 +196,7 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 - **서버**: `AISKILLBOX_PORT`(5050) · `SKILL_INSTALL_DIR`(`~/.claude/skills` — 바꾸면 ECC 와 분리됨) · `FIX_CLAUDE_MODEL`/`FIX_CLAUDE_CONFIG_DIR` · `LOG_LEVEL`
 - **stdio MCP 클라이언트 쪽만**: `AISKILLBOX_URL`/`AISKILLBOX_TOKEN` · `SKILL_LIBRARY_ROOT`(로컬 폴백 전용 — 서버 인덱스는 `index.py:MIRROR_DIR` 하드코딩)
 
-`.env` 를 로드하는 CLI: `collect`·`curate_db`·`library.catalog`(main 안에서만). **`library.consolidate`·`regrade`·`library search` 는 로드하지 않는다** — venv 활성화 없이 돌리면 임베딩 없이 진행된다 (gotcha 42 와 같은 클래스).
+`.env` 를 로드하는 CLI: `collect`·`curate_db`·`library.catalog`(main 안에서만)·`library.curate`. **`library.consolidate`·`regrade`·`library search` 는 로드하지 않는다** — venv 활성화 없이 돌리면 임베딩 없이 진행된다 (gotcha 42 와 같은 클래스).
 
 ## Operational gotchas (실 운영 중 발견한 함정 — 지금도 지켜야 하는 규칙)
 

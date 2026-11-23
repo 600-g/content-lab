@@ -89,6 +89,8 @@ class ApiCollectTest(unittest.TestCase):
             mock.patch.object(app_module, "JOB_QUEUE", app_module.queue.Queue()),
             # 전체 잠금(v4.6) 게이트 우회 — 인증은 test_auth_routes 의 관심사다.
             mock.patch.object(auth_store_mod.get_store(), "check_token", return_value=True),
+            mock.patch.object(auth_store_mod.get_store(), "perms_of_token", return_value={
+                "code": "DGN-TEST-TEST", "label": "t", "role": "admin", "mcp": False}),
             mock.patch.object(app_module, "_save_jobs"),
         ):
             patcher.start()

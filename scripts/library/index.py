@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MIRROR_DIR = PROJECT_ROOT / "skills"
+ARCHIVE_DIR = PROJECT_ROOT / "skills_archive"   # 큐레이션이 보관 처리한 스킬 (라이브러리 인덱스 밖)
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # TEMPLATE.md / prompt.py CATEGORIES 와 같은 순서 (카탈로그 섹션 순서에도 사용)
 CATEGORY_ORDER: tuple[str, ...] = ("프롬프트", "자동화", "콘텐츠", "디자인", "개발", "업무", "기타")
@@ -62,14 +64,23 @@ class SkillRecord:
     raw_md: str       # 파일 전문 (frontmatter 포함) — "SKILL.md 복사" 용
     path: str
     mtime: float
+    # v5.6 큐레이션 필드 — frontmatter 에 없으면 빈 문자열. created 만 mtime 날짜로 폴백한다.
+    created: str = ""          # YYYY-MM-DD 최초 등록일 (수집 시 기록, 구스킬은 git 최초 커밋일 백필)
+    refreshed: str = ""        # YYYY-MM-DD 마지막 최신화(본문 재작성)일
+    archived: str = ""         # YYYY-MM-DD 보관 처리일 (skills_archive/ 에만 있음)
+    archive_reason: str = ""
 
     @property
     def updated_date(self) -> str:
         return time.strftime("%Y-%m-%d", time.localtime(self.mtime))
 
+    @property
+    def created_date(self) -> str:
+        return self.created or self.updated_date
+
     def meta(self) -> dict:
         """API/카탈로그 공용 메타 dict (본문 제외)."""
-        return {
+        d = {
             "slug": self.slug,
             "title": self.title,
             "description": self.description,
@@ -79,8 +90,33 @@ class SkillRecord:
             "ai_tools": list(self.ai_tools),
             "sources": list(self.sources),
             "source_types": list(self.source_types),
+            "created": self.created_date,
             "updated": self.updated_date,
         }
+        if self.refreshed:
+            d["refreshed"] = self.refreshed
+        if self.archived:
+            d["archived"] = self.archived
+            d["archive_reason"] = self.archive_reason
+        return d
+
+
+SORT_ORDER: tuple[str, ...] = ("relevance", "recent", "updated")
+
+
+def normalize_sort(value: str | None, default: str = "relevance") -> str:
+    v = (value or "").strip().lower()
+    return v if v in SORT_ORDER else default
+
+
+def sort_records(records: Iterable["SkillRecord"], sort: str) -> list["SkillRecord"]:
+    """recent = 최초 등록일 내림차순 · updated = 파일 수정 시각 내림차순 · 그 외 = 입력 순서 유지."""
+    recs = list(records)
+    if sort == "recent":
+        return sorted(recs, key=lambda r: (r.created_date, r.updated_date, r.title), reverse=True)
+    if sort == "updated":
+        return sorted(recs, key=lambda r: (r.mtime, r.title), reverse=True)
+    return recs
 
 
 @dataclass(frozen=True)
@@ -96,7 +132,9 @@ class LibraryIndex:
                 return r
         return None
 
-    def filter(self, *, category: str | None = None, grade: str | None = None) -> list[SkillRecord]:
+    def filter(
+        self, *, category: str | None = None, grade: str | None = None, sort: str = "relevance",
+    ) -> list[SkillRecord]:
         out = []
         for r in self.records:
             if category and r.category != category:
@@ -104,7 +142,7 @@ class LibraryIndex:
             if grade and r.grade != grade:
                 continue
             out.append(r)
-        return out
+        return sort_records(out, sort)
 
     def stats(self) -> dict:
         by_cat: dict[str, int] = collections.OrderedDict((c, 0) for c in CATEGORY_ORDER)
@@ -245,7 +283,17 @@ def parse_skill_md(path: Path) -> Optional[SkillRecord]:
         raw_md=raw,
         path=str(path),
         mtime=st.st_mtime,
+        created=_date_field(meta, "created"),
+        refreshed=_date_field(meta, "refreshed"),
+        archived=_date_field(meta, "archived"),
+        archive_reason=str(meta.get("archive_reason") or "").strip(),
     )
+
+
+def _date_field(meta: dict, key: str) -> str:
+    """YYYY-MM-DD 만 받는다 — 형식이 다르면 빈 문자열 (폴백 규칙은 레코드 쪽)."""
+    v = str(meta.get(key) or "").strip().strip('"')
+    return v if _DATE_RE.match(v) else ""
 
 
 # ── 인덱스 빌드 ─────────────────────────────────────────────────

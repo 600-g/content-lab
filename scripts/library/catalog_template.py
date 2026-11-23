@@ -19,6 +19,7 @@ CSP = (
     "font-src https://cdn.jsdelivr.net; "
     "img-src 'self' data:; "
     "manifest-src 'self'; "
+    "connect-src 'self'; "          # v5.6 카탈로그 검색이 /api/library/search 를 fetch 한다 (default-src 'none' 이라 명시 필수)
     "script-src 'nonce-{nonce}'; "
     "base-uri 'none'; form-action 'none'"
 )
@@ -45,7 +46,7 @@ BASE_CSS = r"""
   --topbar-h:52px; --bar-h:0px;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth; background:var(--bg)}
 body{
   margin:0; font-family:var(--font-body); background:var(--bg); color:var(--text);
   min-height:100dvh; -webkit-font-smoothing:antialiased; letter-spacing:-.01em;
@@ -65,13 +66,16 @@ a{color:inherit}
 }
 .wrap{max-width:1180px; margin:0 auto; padding:0 16px}
 
+/* iOS 26~ 홈 화면 앱 상태바 블러 제거 — 맨 위 불투명 고정 띠(6px+)가 있으면 iOS 가 그 색으로 칠하고 블러를 안 그린다 */
+/* 홈 화면 앱뿐 아니라 사파리에서도 켠다 — 사파리는 safe-area 가 0 이라 6px 띠(배경과 같은 색)만 남는다 */
+.status-cover{display:block; position:fixed; top:0; left:0; right:0; width:100%; height:max(6px, env(safe-area-inset-top)); background:var(--bg); z-index:2147483000; pointer-events:none}
 /* 톱바 */
 .topbar{
   position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;
-  gap:10px; min-height:52px; background:rgba(5,7,13,.9);
+  gap:10px; min-height:52px; background:var(--bg);
   /* 노치/상태바 아래로 — standalone PWA 에서 톱바(= 유일한 뒤로가기)가 잘리던 문제 */
   padding:calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left));
-  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--line);
+  border-bottom:1px solid var(--line);  /* 상단은 불투명 — 블러·반투명 금지 */
 }
 .topbar::after{
   content:""; position:absolute; left:0; right:0; bottom:-2px; height:2px;
@@ -181,8 +185,7 @@ h1 .cursor{
 
 /* 필터바 */
 .bar{
-  position:sticky; top:var(--topbar-h); z-index:40; background:rgba(5,7,13,.92);
-  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  position:sticky; top:var(--topbar-h); z-index:40; background:var(--bg);
   border-bottom:1px solid var(--line); margin:0 0 22px; padding:10px 0;
 }
 .barin{max-width:1180px; margin:0 auto; padding:0 16px; display:flex; flex-direction:column; gap:8px}
@@ -287,6 +290,45 @@ body.view-list .sub .shead{margin-bottom:6px}
 
 .empty{margin:56px auto; text-align:center; color:var(--muted)}
 .empty h3{color:var(--text); font-size:17px}
+
+/* 정렬 토글 (기본 · 최신 추가 · 최근 갱신) */
+.sorts{display:flex; gap:0}
+.sbtn{
+  padding:8px 10px; background:var(--surface-2); border:1px solid var(--line-strong); color:var(--muted);
+  font-family:var(--font-pixel); font-size:11px; cursor:pointer; letter-spacing:.04em; white-space:nowrap;
+}
+.sbtn:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}
+.sbtn:last-child{border-radius:0 var(--r-sm) var(--r-sm) 0}
+.sbtn + .sbtn{border-left:0}
+.sbtn.on{background:var(--amber); color:#231703; border-color:var(--amber)}
+
+/* 검색·정렬 결과 — 카테고리 섹션 대신 점수/날짜순 평면 목록 */
+.results{margin:0 auto 34px}
+.results .rhead{display:flex; align-items:baseline; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--line); margin-bottom:12px}
+.results .rhead h2{font-size:16px; font-weight:800; margin:0}
+.results .rhead .rnote{font-family:var(--font-pixel); font-size:10.5px; color:var(--muted); margin-left:auto}
+.results .rhead .rnote.live{color:var(--cyan)}
+.chead .sem{
+  font-family:var(--font-pixel); font-size:9.5px; letter-spacing:.06em; padding:3px 6px; border-radius:4px;
+  background:rgba(62,230,255,.14); color:var(--cyan); border:1px solid rgba(62,230,255,.35);
+}
+.chead .arch{
+  font-family:var(--font-pixel); font-size:9.5px; letter-spacing:.06em; padding:3px 6px; border-radius:4px;
+  background:rgba(255,148,64,.14); color:var(--amber); border:1px solid rgba(255,148,64,.4);
+}
+.chead .new{
+  font-family:var(--font-pixel); font-size:9.5px; letter-spacing:.06em; padding:3px 6px; border-radius:4px;
+  background:rgba(255,84,112,.14); color:var(--grade-s); border:1px solid rgba(255,84,112,.4);
+}
+.creason{font-size:12px; color:var(--amber); margin:0; line-height:1.5}
+.foot{max-width:1180px; margin:24px auto 0; padding:14px 16px 0; border-top:1px solid var(--line);
+  color:var(--muted); font-size:12.5px; display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.foot a{color:var(--cyan)}
+.notice{
+  background:rgba(255,148,64,.1); border:1px solid rgba(255,148,64,.4); border-radius:var(--r-md);
+  padding:12px 14px; margin:14px 0; font-size:13.5px; color:var(--text-soft); line-height:1.6;
+}
+.notice b{color:var(--amber)}
 @media(max-width:720px){
   .grid{grid-template-columns:1fr}
   .hero{padding:18px 0 14px}
@@ -307,13 +349,14 @@ body.view-list .sub .shead{margin-bottom:6px}
   .search{flex-wrap:wrap}
   #q{flex:1 1 100%}
   .views{margin-left:auto}
+  .sbtn{padding:10px 9px; min-height:40px}
 }
 """
 
 # ── 게시글 상세 ─────────────────────────────────────────────────
 PAGE_CSS = r"""
 .post{
-  max-width:820px; margin:0 auto;
+  max-width:820px; margin:0 auto; min-width:0; overflow-wrap:anywhere;
   padding:18px calc(16px + var(--safe-right)) calc(96px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 /* 톱바 왼쪽 = 뒤로가기 (standalone PWA 는 브라우저 뒤로가기 버튼이 없다) */
@@ -362,7 +405,7 @@ PAGE_CSS = r"""
   background:rgba(62,230,255,.07); border:1px solid rgba(62,230,255,.3); border-left:3px solid var(--cyan);
   border-radius:var(--r-sm); padding:12px 14px; margin:0 0 20px; color:var(--text-soft); font-size:13.5px;
 }
-.md{font-size:15px; line-height:1.78; color:var(--text-soft)}
+.md{font-size:15px; line-height:1.78; color:var(--text-soft); min-width:0; overflow-wrap:anywhere}
 .md h2{
   font-size:19px; color:var(--text); margin:30px 0 10px; padding-bottom:6px;
   border-bottom:1px solid var(--line); letter-spacing:-.02em; font-weight:800;
@@ -376,13 +419,15 @@ PAGE_CSS = r"""
 .md code{
   font-family:var(--font-mono); font-size:13px; background:var(--surface-2); border:1px solid var(--line);
   border-radius:var(--r-sm); padding:1px 5px; color:var(--cyan);
+  overflow-wrap:anywhere; word-break:break-word;   /* 긴 URL·명령 인라인 코드가 폰 화면을 밀어내던 문제 */
 }
 .md pre{
+  max-width:100%; -webkit-overflow-scrolling:touch;
   background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--magenta);
   border-radius:var(--r-sm); padding:13px 15px; overflow-x:auto; font-size:13px; line-height:1.6;
   box-shadow:var(--shadow-hard-sm);
 }
-.md pre code{border:0; background:transparent; padding:0; color:var(--text-soft)}
+.md pre code{border:0; background:transparent; padding:0; color:var(--text-soft); overflow-wrap:normal; word-break:normal; white-space:pre}
 .md table{border-collapse:collapse; width:100%; font-size:13.5px; display:block; overflow-x:auto; margin:0 0 16px}
 .md th,.md td{border:1px solid var(--line); padding:7px 10px; text-align:left}
 .md th{color:var(--text); background:var(--surface-2); font-family:var(--font-pixel); font-size:11.5px}
@@ -409,36 +454,189 @@ CATALOG_JS = r"""
 const cards = [...document.querySelectorAll('.card')];
 const cnt = document.getElementById('cnt');
 const empty = document.querySelector('.empty');
-let src = 'all', dom = null, grade = null, tool = null, q = '';
+let src = 'all', dom = null, grade = null, tool = null, q = '', sort = 'default';
 
-function apply() {
-  let n = 0;
+/* ── 검색: 서버(search.py)와 같은 토크나이저 + 별칭 사전 ──
+   부분문자열 매칭을 버렸다 — "클로드 한도" 가 "Claude Code 한도" 카드에 닿아야 한다.
+   별칭 표는 서버 aliases.py 가 JSON 으로 내려준다 (JS 에 베끼지 않는다). */
+let ALIASES = {};
+try { ALIASES = JSON.parse(document.getElementById('results').dataset.aliases || '{}'); } catch (_) {}
+const TOKEN_RE = /[0-9a-z]+|[가-힣]+/g;
+const isHangul = t => t.charCodeAt(0) >= 0xAC00 && t.charCodeAt(0) <= 0xD7A3;
+function baseTokens(text) { return (text || '').toLowerCase().match(TOKEN_RE) || []; }
+function expandTokens(base) {
+  const out = base.slice();
+  for (const t of base) { const c = ALIASES[t]; if (c) out.push(...c); }
+  for (let i = 0; i + 1 < base.length; i++) {
+    const c = ALIASES[base[i] + ' ' + base[i + 1]]; if (c) out.push(...c);
+  }
+  return out;
+}
+/* words = 단어·정규 토큰 (가중 1) · grams = 한글 2-gram (가중 .3, 조사·어미 흡수용) */
+function tokenizeQuery(text) {
+  const words = new Set(expandTokens(baseTokens(text)));
+  const grams = new Set();
+  for (const t of words) if (isHangul(t) && t.length >= 3) for (let i = 0; i + 1 < t.length; i++) grams.add(t.slice(i, i + 2));
+  return { words, grams };
+}
+function tokenSet(text) {
+  const s = new Set();
+  for (const t of expandTokens(baseTokens(text))) {
+    s.add(t);
+    if (isHangul(t) && t.length >= 3) for (let i = 0; i + 1 < t.length; i++) s.add(t.slice(i, i + 2));
+  }
+  return s;
+}
+const INDEX = new Map();   // card → {title:Set, text:Set, raw:string}
+const DF = new Map();      // 토큰 → 들어 있는 카드 수 (희귀한 단어가 더 세게 — 서버 BM25 의 idf 와 같은 생각)
+for (const c of cards) {
+  const title = c.querySelector('h3')?.textContent || '';
+  const ix = { title: tokenSet(title), text: tokenSet(c.dataset.text || ''), raw: (c.dataset.text || '') };
+  INDEX.set(c, ix);
+  for (const t of ix.text) DF.set(t, (DF.get(t) || 0) + 1);
+}
+const N_CARDS = Math.max(1, cards.length);
+const idf = t => Math.log(1 + N_CARDS / (DF.get(t) || 1));
+const MIN_SCORE = 1.5;     // 흔한 단어("방법") 하나로는 안 뜨고, 드문 단어 하나나 흔한 단어 둘이면 뜬다
+function scoreCard(c, qt, qnorm) {
+  if (!qt.words.size) return 0;
+  const ix = INDEX.get(c);
+  let s = 0;
+  for (const w of qt.words) { const k = idf(w); if (ix.title.has(w)) s += 3 * k; else if (ix.text.has(w)) s += k; }
+  for (const g of qt.grams) { const k = idf(g); if (ix.title.has(g)) s += 0.6 * k; else if (ix.text.has(g)) s += 0.3 * k; }
+  if (qnorm.length >= 2 && ix.raw.replace(/\s+/g, '').includes(qnorm)) s += 2 * MIN_SCORE;   // 통째로 들어있으면 가산
+  return s >= MIN_SCORE ? s : 0;
+}
+
+/* ── 의미 검색 합류: 입력이 멈추면 서버 하이브리드 결과를 받아 키워드로 못 잡은 카드를 '관련' 으로 덧붙인다 ── */
+const resultsEl = document.getElementById('results');
+const rgrid = document.getElementById('rgrid');
+const rtitle = document.getElementById('rtitle');
+const rnote = document.getElementById('rnote');
+const ARCHIVE_MODE = resultsEl && resultsEl.dataset.archive === '1';
+const SEM_DELAY = 350;
+let semTimer = null, semFor = '', semHits = [];      // semHits: slug 배열 (서버 순)
+let semSeq = 0;
+function scheduleSemantic() {
+  if (semTimer) clearTimeout(semTimer);
+  semHits = []; semFor = '';
+  if (ARCHIVE_MODE || !window.fetch || q.length < 2) return;
+  const mine = ++semSeq;
+  semTimer = setTimeout(async () => {
+    const asked = q;
+    try {
+      if (rnote) { rnote.textContent = '의미검색 중…'; rnote.classList.add('live'); }
+      const r = await fetch('/api/library/search?q=' + encodeURIComponent(asked) + '&k=24', { credentials: 'same-origin' });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      if (mine !== semSeq || asked !== q) return;   // 이미 다른 검색어
+      semFor = asked;
+      semHits = (d.results || []).map(x => x.slug);
+      apply(true);
+    } catch (_) {
+      if (rnote && mine === semSeq) { rnote.textContent = ''; rnote.classList.remove('live'); }
+    }
+  }, SEM_DELAY);
+}
+
+/* 카드의 원래 자리 — 평면 결과 모드에서 꺼냈다가 되돌린다 */
+const HOME = new Map();
+for (const c of cards) HOME.set(c, { parent: c.parentNode, next: c.nextSibling });
+function sendHome() {
   for (const c of cards) {
-    const ok = (src === 'all' || c.dataset.source === src)
-      && (!dom || c.dataset.group === dom)
-      && (!grade || c.dataset.grade === grade)
-      && (!tool || (' ' + c.dataset.tools + ' ').includes(' ' + tool + ' '))
-      && (!q || c.dataset.text.includes(q));
-    c.classList.toggle('hidden', !ok);
-    if (ok) n++;
+    const h = HOME.get(c);
+    if (c.parentNode !== h.parent) h.parent.insertBefore(c, h.next && h.next.parentNode === h.parent ? h.next : null);
+    const tag = c.querySelector('.chead .sem'); if (tag) tag.remove();
   }
-  const shown = s => [...s.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
-  for (const s of document.querySelectorAll('.sub')) s.classList.toggle('hidden', !shown(s));
-  for (const s of document.querySelectorAll('.domain')) {
-    s.classList.toggle('hidden', !shown(s));
-    const k = [...s.querySelectorAll('.card')].filter(c => !c.classList.contains('hidden')).length;
-    const el = s.querySelector('.dhead .cnt'); if (el) el.textContent = k;
+}
+function dateKey(c) { return sort === 'recent' ? (c.dataset.created || c.dataset.date || '') : (c.dataset.updated || c.dataset.date || ''); }
+
+function passesFilters(c) {
+  return (src === 'all' || c.dataset.source === src)
+    && (!dom || c.dataset.group === dom)
+    && (!grade || c.dataset.grade === grade)
+    && (!tool || (' ' + c.dataset.tools + ' ').includes(' ' + tool + ' '));
+}
+
+function apply(fromSemantic) {
+  const flat = !!q || sort !== 'default';
+  if (!flat) {
+    sendHome();
+    resultsEl.classList.add('hidden');
+    let n = 0;
+    for (const c of cards) { const ok = passesFilters(c); c.classList.toggle('hidden', !ok); if (ok) n++; }
+    const shown = s => [...s.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
+    for (const s of document.querySelectorAll('.sub')) s.classList.toggle('hidden', !shown(s));
+    for (const s of document.querySelectorAll('.domain')) {
+      s.classList.toggle('hidden', !shown(s));
+      const k = [...s.querySelectorAll('.card')].filter(c => !c.classList.contains('hidden')).length;
+      const el = s.querySelector('.dhead .cnt'); if (el) el.textContent = k;
+    }
+    cnt.textContent = n + '개';
+    empty.classList.toggle('hidden', n > 0);
+    if (typeof refreshFbtn === 'function') refreshFbtn();
+    return;
   }
-  cnt.textContent = n + '개';
-  empty.classList.toggle('hidden', n > 0);
+  /* 평면 모드 — 검색 점수(또는 날짜)순으로 결과 그리드에 모은다 */
+  sendHome();
+  for (const s of document.querySelectorAll('.domain')) s.classList.add('hidden');
+  const qt = q ? tokenizeQuery(q) : null;
+  const qnorm = q.replace(/\s+/g, '');
+  const rows = [];
+  const kwSlugs = new Set();
+  for (const c of cards) {
+    if (!passesFilters(c)) { c.classList.add('hidden'); continue; }
+    if (!q) { rows.push({ c, s: 0, sem: false }); continue; }
+    const sc = scoreCard(c, qt, qnorm);
+    if (sc > 0) { rows.push({ c, s: sc, sem: false }); kwSlugs.add(c.id); }
+    else c.classList.add('hidden');
+  }
+  if (q && semFor === q && semHits.length) {
+    const byId = new Map(cards.map(c => [c.id, c]));
+    let rank = 0;
+    for (const slug of semHits) {
+      const c = byId.get(slug);
+      if (!c || kwSlugs.has(slug) || !passesFilters(c)) continue;
+      rows.push({ c, s: -(++rank), sem: true });   // 키워드 매치 뒤에, 서버 순서대로
+    }
+  }
+  if (q) rows.sort((a, b) => (b.s - a.s) || (dateKey(b.c).localeCompare(dateKey(a.c))));
+  else rows.sort((a, b) => dateKey(b.c).localeCompare(dateKey(a.c)) || a.c.id.localeCompare(b.c.id));
+  const frag = document.createDocumentFragment();
+  rows.forEach((r, i) => {
+    r.c.classList.remove('hidden');
+    r.c.style.setProperty('--i', Math.min(i, 24));
+    if (r.sem) {
+      const tag = document.createElement('span'); tag.className = 'sem'; tag.textContent = '관련';
+      r.c.querySelector('.chead')?.insertBefore(tag, r.c.querySelector('.chead .date'));
+    }
+    frag.appendChild(r.c);
+  });
+  rgrid.appendChild(frag);
+  resultsEl.classList.toggle('hidden', rows.length === 0);
+  rtitle.textContent = q ? ('"' + qi.value.trim() + '" 검색 결과') : (sort === 'recent' ? '최신 추가 순' : '최근 갱신 순');
+  if (rnote) {
+    const semN = rows.filter(r => r.sem).length;
+    if (!q) { rnote.textContent = ''; rnote.classList.remove('live'); }
+    else if (semFor === q) { rnote.textContent = semN ? ('의미검색 +' + semN) : '의미검색 포함'; rnote.classList.remove('live'); }
+    else if (!fromSemantic && !ARCHIVE_MODE && q.length >= 2) { rnote.textContent = '의미검색 중…'; rnote.classList.add('live'); }
+    else { rnote.textContent = ''; rnote.classList.remove('live'); }
+  }
+  cnt.textContent = rows.length + '개';
+  empty.classList.toggle('hidden', rows.length > 0);
   if (typeof refreshFbtn === 'function') refreshFbtn();
 }
 
 const qi = document.getElementById('q');
-qi.addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); apply(); });
+qi.addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); scheduleSemantic(); apply(); });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== qi) { e.preventDefault(); qi.focus(); }
-  if (e.key === 'Escape' && document.activeElement === qi) { qi.value = ''; q = ''; apply(); qi.blur(); }
+  if (e.key === 'Escape' && document.activeElement === qi) { qi.value = ''; q = ''; scheduleSemantic(); apply(); qi.blur(); }
+});
+for (const b of document.querySelectorAll('.sbtn')) b.addEventListener('click', () => {
+  document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('on', x === b));
+  sort = b.dataset.sort || 'default';
+  apply();
 });
 function toggleGroup(sel, setter) {
   for (const b of document.querySelectorAll(sel)) b.addEventListener('click', () => {
@@ -511,7 +709,7 @@ const STATE_KEY = 'aiskillbox-catalog-state';
 function saveState() {
   try {
     sessionStorage.setItem(STATE_KEY, JSON.stringify({
-      q: qi.value, src, dom, grade, tool,
+      q: qi.value, src, dom, grade, tool, sort,
       list: document.body.classList.contains('view-list'),
       y: window.scrollY, open: filtersEl ? filtersEl.classList.contains('open') : false,
     }));
@@ -539,11 +737,14 @@ function restoreState() {
   qi.value = st.q || '';
   q = (st.q || '').trim().toLowerCase();
   src = st.src || 'all'; dom = st.dom || null; grade = st.grade || null; tool = st.tool || null;
+  sort = st.sort || 'default';
+  for (const b of document.querySelectorAll('.sbtn')) b.classList.toggle('on', b.dataset.sort === sort);
   for (const b of document.querySelectorAll('.schip')) b.classList.toggle('on', b.dataset.src === src);
   pressChip('.chip', 'dom', dom);
   pressChip('.gchip', 'grade', grade);
   pressChip('.tchip', 'tool', tool);
   if (filtersEl && st.open) filtersEl.classList.add('open');
+  if (q) scheduleSemantic();
   apply();
   refreshFbtn();
   if (typeof st.y === 'number' && st.y > 0 && !location.hash) restoreScroll(st.y);
@@ -578,13 +779,14 @@ function cameFromCatalog() {
     if (!document.referrer) return false;
     const u = new URL(document.referrer);
     return u.origin === location.origin
-      && (u.pathname === '/catalog' || u.pathname === '/catalog.html');
+      && (u.pathname === '/catalog' || u.pathname === '/catalog.html' || u.pathname === '/archive');
   } catch (_) { return false; }
 }
 function goBack(ev) {
   if (ev) ev.preventDefault();
+  const back = (document.querySelector('[data-back]') || {}).getAttribute?.('href') || '/catalog';
   if (cameFromCatalog() && history.length > 1) history.back();
-  else location.href = '/catalog';
+  else location.href = back;
 }
 for (const el of document.querySelectorAll('[data-back]')) el.addEventListener('click', goBack);
 
@@ -668,7 +870,7 @@ CATALOG_PAGE = """<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="aiskillbox">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
@@ -677,22 +879,24 @@ CATALOG_PAGE = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
+<!-- iOS 26~27 홈 화면 앱은 상태바 아래에 시스템 블러를 그린다(theme-color·status-bar-style 로는 못 막음).
+     맨 위에 화면 폭 전체·불투명·6px 이상인 고정 띠가 있으면 iOS 가 그 색으로 상태바를 칠하고 블러를 그리지 않는다 -->
+<div class="status-cover" aria-hidden="true"></div>
 <div class="bg-fx" aria-hidden="true"></div>
 
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-logo">🧠</span><span class="brand-name">aiskillbox</span></a>
   <div class="topbar-actions">
-    <a class="chip-link" href="/">＋ 수집</a>
+    <a class="chip-link" href="/connect">🔌 MCP</a>
+    <a class="chip-link admin-only" href="/">＋ 수집</a>
   </div>
 </header>
 
 <div class="wrap">
   <header class="hero">
-    <div class="kicker">두근컴퍼니 · SKILL LIBRARY · {generated_kst} KST</div>
-    <h1><span class="a">스킬</span><span class="b">도서관</span><i class="cursor"></i></h1>
-    <p class="tagline">수집한 콘텐츠를 <b>SKILL.md</b> 로 자산화한 게시판입니다.
-    제목을 누르면 <b>사이트 안에서</b> 전문을 읽고, 원본이 필요할 때만 <b>원본 ↗</b> 로 나갑니다.
-    AI 는 같은 자료를 <code>/api/library/search</code> · MCP <code>search_skills</code> 로 씁니다.</p>
+    <div class="kicker">두근컴퍼니 · {kicker} · {generated_kst} KST</div>
+    <h1><span class="a">{h1_a}</span><span class="b">{h1_b}</span><i class="cursor"></i></h1>
+    <p class="tagline">{tagline}</p>
     <div class="metrics">
       <div class="metric m1"><div class="v">{total}</div><div class="l">등록 스킬</div></div>
       <div class="metric m2"><div class="v">{n_categories}</div><div class="l">카테고리</div></div>
@@ -705,6 +909,11 @@ CATALOG_PAGE = """<!DOCTYPE html>
   <div class="search">
     <input id="q" placeholder="스킬 검색  ( / 포커스 · Esc 초기화 )" autocomplete="off">
     <button class="fbtn" id="fbtn" type="button" aria-expanded="false" aria-controls="filters">필터<span class="fnum"></span></button>
+    <div class="sorts" id="sorts" role="group" aria-label="정렬">
+      <button class="sbtn on" data-sort="default">기본</button>
+      <button class="sbtn" data-sort="recent">최신 추가</button>
+      <button class="sbtn" data-sort="updated">최근 갱신</button>
+    </div>
     <div class="views">
       <button class="vbtn" data-view="card">카드</button>
       <button class="vbtn" data-view="list">목록</button>
@@ -720,12 +929,17 @@ CATALOG_PAGE = """<!DOCTYPE html>
 </div></div>
 
 <div class="wrap">
+<section class="results hidden" id="results" data-archive="{archive_flag}" data-aliases="{alias_json}">
+  <div class="rhead"><h2 id="rtitle">검색 결과</h2><span class="rnote" id="rnote"></span></div>
+  <div class="grid" id="rgrid"></div>
+</section>
 {sections}
 <div class="empty hidden">
   <h3>조건에 맞는 스킬이 없어요</h3>
   <p>검색어나 필터를 바꿔보세요. (Esc 로 검색 초기화)</p>
 </div>
 </div>
+{foot_html}
 
 <script nonce="{nonce}">{js}</script>
 </body>
@@ -742,7 +956,7 @@ SKILL_PAGE = """<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="aiskillbox">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
@@ -751,10 +965,13 @@ SKILL_PAGE = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
+<!-- iOS 26~27 홈 화면 앱은 상태바 아래에 시스템 블러를 그린다(theme-color·status-bar-style 로는 못 막음).
+     맨 위에 화면 폭 전체·불투명·6px 이상인 고정 띠가 있으면 iOS 가 그 색으로 상태바를 칠하고 블러를 그리지 않는다 -->
+<div class="status-cover" aria-hidden="true"></div>
 <div class="bg-fx" aria-hidden="true"></div>
 
 <header class="topbar">
-  <a class="chip-link back-chip" href="/catalog" data-back>← 목록</a>
+  <a class="chip-link back-chip" href="{back_url}" data-back>← 목록</a>
   <div class="topbar-actions">
     <a class="brand" href="/"><span class="brand-logo">🧠</span><span class="brand-name">aiskillbox</span></a>
   </div>
@@ -769,6 +986,7 @@ SKILL_PAGE = """<!DOCTYPE html>
     {origin_button}
     <button class="btn" id="copy-link">링크 복사</button>
   </div>
+  {notice_html}
   {callout}
   <div class="md">{body_html}</div>
 
@@ -779,13 +997,13 @@ SKILL_PAGE = """<!DOCTYPE html>
   {related_html}
 
   <div class="post-end">
-    <a class="btn primary" href="/catalog" data-back>← 목록으로</a>
+    <a class="btn primary" href="{back_url}" data-back>← 목록으로</a>
     <button class="btn" id="to-top" type="button">↑ 맨 위로</button>
   </div>
 </article>
 
 <div class="fabs" id="fabs">
-  <a class="fab" href="/catalog" data-back>← 목록</a>
+  <a class="fab" href="{back_url}" data-back>← 목록</a>
   <button class="fab ghost" type="button" id="to-top-fab" aria-label="맨 위로">↑</button>
 </div>
 

@@ -22,7 +22,7 @@ from .gemini import (
     _quota_should_skip, _quota_increment, _is_429, _gemini_gen_config,
     _UNSUPPORTED_MODELS, _is_thinking_config_reject,
 )
-from .prompt import CATEGORIES, GRADES, TARGETS
+from .prompt import CATEGORIES, CATEGORY_GUIDE, GRADES, TARGETS
 
 MIN_MERGED_BODY = 1000  # 합병 결과 본문 최소 길이 — 미달 시 Gemma 보강 1회
 
@@ -78,6 +78,9 @@ def _parse_existing_skill_md(path: Path) -> dict:
     collected_m = re.search(r'collected_at:\s*"?(\d{4}-\d{2}-\d{2})"?', fm_text)
     if collected_m:
         meta["collected_at"] = collected_m.group(1)
+    created_m = re.search(r'^created:\s*"?(\d{4}-\d{2}-\d{2})"?', fm_text, re.M)
+    if created_m:
+        meta["created"] = created_m.group(1)   # v5.6 — 합병 결과가 등록일을 잃지 않게 (md_generator 가 _created 로 받는다)
 
     meta["body"] = body
     return meta
@@ -119,7 +122,8 @@ def _merge_prompt(existing: dict, new_result: AnalysisResult, new_body_full: str
    겹치는 설명·단계는 하나로 합치고, 방법이 여러 개면 따라하기 맨 앞에 "어떤 방법을 언제 쓰나" 선택 표를 두고 ### 로 나눈다.
    흩어진 주의사항은 한곳에, 서로 모순되면 버전·날짜를 밝혀 정리. 원문에 없는 사실·URL·가격은 지어내지 않는다.
 1. 중복 문장 제거, 누락된 통찰 통합.
-2. 등급/카테고리는 더 정확한 것 택.
+2. 등급은 더 정확한 것 택. 카테고리는 두 제안 중 고르지 말고 합친 결과물을 아래 기준으로 다시 고른다:
+{CATEGORY_GUIDE}
 3. 슬러그는 **기존 그대로** 유지.
 4. body_md 구조 — 새 v2.3 헤딩만 사용:
    ## 이게 뭔가요?  /  ## 따라하기  /  ## 활용 예시  /  ## 💡 아이디어 (선택)  /  ## 주의사항 (선택)
@@ -295,6 +299,8 @@ def merge_with_existing(
             merged.raw["_merged_source_urls"] = merged_urls
             merged.raw["_merged_collected_at"] = existing.get("collected_at") or datetime.date.today().isoformat()
             merged.raw["_is_merged"] = True
+            if existing.get("created"):
+                merged.raw["_created"] = existing["created"]
             try:  # 원본 목록 이어가기 — 기존 문서의 원본들 + 이번에 들어온 신규 1건
                 from scripts.skill_builder.originals import originals_of, make_entry, merge_lists
                 merged.raw["_originals"] = merge_lists(

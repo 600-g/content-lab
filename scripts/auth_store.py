@@ -2,8 +2,11 @@
 
 - 파일: logs/auth.json (0600). 코드는 평문(설정창 재조회·복사용 — company-hq invite_codes.json 과
   동일 판단), 기기 토큰은 sha256 해시만 (유출 시 auth.json 만으로는 로그인 불가).
-- 계정/역할 없음: 코드 1개 → 기기 N대 (redeem 마다 토큰 발급), 코드 삭제 = 해당 기기 전부 로그아웃 (cascade).
-- CLI: python -m scripts.auth_store create [라벨] | list | delete <code>
+- 코드 1개 → 기기 N대 (redeem 마다 토큰 발급), 코드 삭제 = 해당 기기 전부 로그아웃 (cascade).
+- 권한 (v5.7, 코드 단위): role = "admin"(수집·설정·채팅 전부) | "user"(도서관만) · mcp = MCP 연동 허용.
+  필드가 없는 v5.6 이전 코드는 전부 오너 기기라 admin+mcp 로 읽는다 (호환).
+- CLI: python -m scripts.auth_store create [라벨] [--admin] [--mcp] | list | delete <code>
+       | set <code> [--admin|--user] [--mcp|--no-mcp]
 
 설계: docs/superpowers/specs/2026-08-22-invite-auth-design.md
 """
@@ -30,6 +33,10 @@ _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _CODE_PREFIX = "DGN"
 _LAST_SEEN_THROTTLE_SEC = 60.0
 
+ROLE_ADMIN = "admin"
+ROLE_USER = "user"
+_ROLES = (ROLE_ADMIN, ROLE_USER)
+
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -37,6 +44,35 @@ def _now() -> str:
 
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _perms(meta: dict) -> dict:
+    """코드 메타 → 권한. 필드 없는 레거시 코드는 admin+mcp (v5.6 까지는 오너 기기뿐이었다)."""
+    role = meta.get("role")
+    if role not in _ROLES:
+        return {"role": ROLE_ADMIN, "mcp": bool(meta.get("mcp", True))}
+    return {"role": role, "mcp": bool(meta.get("mcp", False))}
+
+
+def device_name(ua: str) -> str:
+    """User-Agent → 사람이 읽는 기기 이름 ("iPhone · Safari"). 브라우저가 아니면 앞 40자 그대로."""
+    ua = str(ua or "")
+    if not ua:
+        return "알 수 없음"
+    if not ua.startswith("Mozilla/"):
+        return ua[:40]
+    os_name = next((n for k, n in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"),
+                                   ("Windows", "Windows"), ("Macintosh", "Mac"), ("CrOS", "ChromeOS"),
+                                   ("Linux", "Linux")) if k in ua), "기타")
+    browser = next((n for k, n in (("SamsungBrowser", "삼성 인터넷"), ("Edg/", "Edge"), ("Whale", "웨일"),
+                                   ("KAKAOTALK", "카카오톡"), ("Instagram", "인스타그램"), ("CriOS", "Chrome"),
+                                   ("FxiOS", "Firefox"), ("Firefox", "Firefox"), ("Chrome", "Chrome"),
+                                   ("Safari", "Safari")) if k in ua), "")
+    return f"{os_name} · {browser}" if browser else os_name
+
+
+def _norm_code(code: Optional[str]) -> str:
+    return (code or "").strip().upper()
 
 
 def _new_code() -> str:
@@ -108,29 +144,94 @@ class AuthStore:
 
     # ── 코드 관리 ────────────────────────────────────────────
 
-    def create_code(self, label: str = "") -> str:
+    def create_code(self, label: str = "", *, role: str = ROLE_USER, mcp: bool = False) -> str:
+        """새 코드는 기본 일반(도서관만)·MCP 꺼짐 — 관리자 권한은 명시적으로만 준다."""
+        if role not in _ROLES:
+            raise ValueError(f"role 은 {_ROLES} 중 하나")
         with self._lock:
             self._load()
             while True:
                 code = _new_code()
                 if code not in self._data["codes"]:
                     break
-            self._data["codes"][code] = {"label": str(label or "").strip(), "created_at": _now()}
+            self._data["codes"][code] = {
+                "label": str(label or "").strip(), "created_at": _now(),
+                "role": role, "mcp": bool(mcp),
+            }
             self._save()
             return code
+
+    def update_code(self, code: str, *, role: Optional[str] = None, mcp: Optional[bool] = None,
+                    label: Optional[str] = None) -> Optional[dict]:
+        """권한·라벨 변경. 없는 코드면 None. 레거시 코드는 이때 필드가 명시적으로 박힌다."""
+        code = _norm_code(code)
+        if role is not None and role not in _ROLES:
+            raise ValueError(f"role 은 {_ROLES} 중 하나")
+        with self._lock:
+            self._load()
+            meta = self._data["codes"].get(code)
+            if meta is None:
+                return None
+            cur = _perms(meta)
+            meta["role"] = role if role is not None else cur["role"]
+            meta["mcp"] = bool(mcp) if mcp is not None else cur["mcp"]
+            if label is not None:
+                meta["label"] = str(label).strip()[:60]
+            self._save()
+            return {"code": code, "label": meta.get("label", ""), **_perms(meta)}
+
+    def touch_mcp(self, code: Optional[str]) -> None:
+        """코드 자체 Bearer 로 /mcp 를 쓴 시각 기록 (클로드 코드 연결 추적용). 60초 스로틀."""
+        code = _norm_code(code)
+        now = time.time()
+        key = "mcp:" + code
+        if now - self._last_seen_flush.get(key, 0.0) <= _LAST_SEEN_THROTTLE_SEC:
+            return
+        with self._lock:
+            self._load()
+            meta = self._data["codes"].get(code)
+            if meta is None:
+                return
+            meta["mcp_last_used"] = _now()
+            self._last_seen_flush[key] = now
+            self._save()
+
+    def perms_of_code(self, code: Optional[str]) -> Optional[dict]:
+        """코드 → {role, mcp, label}. 없는 코드면 None."""
+        code = _norm_code(code)
+        if not code:
+            return None
+        with self._lock:
+            self._load()
+            meta = self._data["codes"].get(code)
+            if meta is None:
+                return None
+            return {"label": meta.get("label", ""), **_perms(meta)}
+
+    def code_allows_mcp(self, code: Optional[str]) -> bool:
+        p = self.perms_of_code(code)
+        return bool(p and p["mcp"])
 
     def list_codes(self) -> list[dict]:
         with self._lock:
             self._load()
             counts: dict[str, int] = {}
+            devices: dict[str, list] = {}
             for s in self._data["sessions"].values():
                 counts[s.get("code", "")] = counts.get(s.get("code", ""), 0) + 1
+                devices.setdefault(s.get("code", ""), []).append(
+                    {"name": device_name(s.get("device", "")), "last_seen": s.get("last_seen", "")})
+            for v in devices.values():
+                v.sort(key=lambda d: d["last_seen"], reverse=True)
             return [
                 {
                     "code": code,
                     "label": meta.get("label", ""),
                     "created_at": meta.get("created_at", ""),
                     "sessions": counts.get(code, 0),
+                    "devices": devices.get(code, []),
+                    "mcp_last_used": meta.get("mcp_last_used", ""),
+                    **_perms(meta),
                 }
                 for code, meta in sorted(
                     self._data["codes"].items(), key=lambda kv: kv[1].get("created_at", "")
@@ -204,6 +305,32 @@ class AuthStore:
             s = self._data["sessions"].get(_hash_token(str(token)))
             return s.get("code") if s else None
 
+    def revoke_token(self, token: Optional[str]) -> bool:
+        """기기 토큰 1개만 회수 (로그아웃)."""
+        if not token:
+            return False
+        h = _hash_token(str(token))
+        with self._lock:
+            self._load()
+            if self._data["sessions"].pop(h, None) is None:
+                return False
+            self._save()
+            return True
+
+    def perms_of_token(self, token: Optional[str]) -> Optional[dict]:
+        """기기 토큰 → {code, label, role, mcp}. 무효 토큰이면 None."""
+        if not token:
+            return None
+        with self._lock:
+            self._load()
+            s = self._data["sessions"].get(_hash_token(str(token)))
+            if s is None:
+                return None
+            meta = self._data["codes"].get(s.get("code", ""))
+            if meta is None:
+                return None
+            return {"code": s["code"], "label": meta.get("label", ""), **_perms(meta)}
+
     def session_count(self) -> int:
         with self._lock:
             self._load()
@@ -227,18 +354,39 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     store = get_store()
     if args[:1] == ["create"]:
-        code = store.create_code(args[1] if len(args) > 1 else "")
+        rest = [a for a in args[1:] if not a.startswith("--")]
+        code = store.create_code(rest[0] if rest else "",
+                                 role=ROLE_ADMIN if "--admin" in args else ROLE_USER,
+                                 mcp="--mcp" in args)
         print(code)
         return 0
     if args[:1] == ["list"]:
         for row in store.list_codes():
-            print(f"{row['code']}  기기 {row['sessions']}대  {row['label']}  ({row['created_at']})")
+            print(f"{row['code']}  {row['role']:5}  mcp={'on ' if row['mcp'] else 'off'}  "
+                  f"기기 {row['sessions']}대  {row['label']}  ({row['created_at']})")
         return 0
     if args[:1] == ["delete"] and len(args) > 1:
         removed = store.delete_code(args[1])
-        print(f"삭제됨 — 로그아웃된 기기 {removed}대")
+        clients = 0
+        try:   # 웹 삭제(auth_routes)와 같게 — /connect 셀프 발급 OAuth 클라이언트도 정리
+            from scripts.mcp_remote.oauth_store import get_store as oauth_store
+            clients = oauth_store().delete_clients_of_owner(_norm_code(args[1]))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("셀프 발급 클라이언트 정리 실패: %s", e)
+        print(f"삭제됨 — 로그아웃된 기기 {removed}대" + (f" · MCP 클라이언트 {clients}개" if clients else ""))
         return 0
-    print("사용법: python -m scripts.auth_store create [라벨] | list | delete <code>")
+    if args[:1] == ["set"] and len(args) > 1:
+        flags = set(args[2:])
+        role = ROLE_ADMIN if "--admin" in flags else ROLE_USER if "--user" in flags else None
+        mcp = True if "--mcp" in flags else False if "--no-mcp" in flags else None
+        row = store.update_code(args[1], role=role, mcp=mcp)
+        if row is None:
+            print("없는 코드")
+            return 1
+        print(f"{row['code']}  {row['role']}  mcp={'on' if row['mcp'] else 'off'}  {row['label']}")
+        return 0
+    print("사용법: python -m scripts.auth_store create [라벨] [--admin] [--mcp] | list | delete <code>"
+          " | set <code> [--admin|--user] [--mcp|--no-mcp]")
     return 2
 
 

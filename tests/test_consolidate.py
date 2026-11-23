@@ -87,6 +87,17 @@ class MergePairTest(unittest.TestCase):
         self.assertTrue((self.m / "absorbed").exists()); self.assertTrue((self.g / "absorbed").exists())
         self.assertIn("본문 keeper", (self.m / "keeper" / "SKILL.md").read_text(), "keeper 도 그대로")
 
+    def test_shrunken_merge_deletes_nothing(self):
+        """Gemini 폴백이 요약을 내놓은 실사고(44k→1.5k자, 2026-11-23) — 원본보다 크게 짧으면 거부."""
+        def short(existing_path, new_result, url, src_type):
+            r = _merged(existing_path, new_result, url, src_type)
+            r.body_md = "## 이게 뭔가요?\n요약 한 줄"
+            return r
+        out = cs.merge_pair("keeper", "absorbed", mirror_dir=self.m, global_dir=self.g, backup_dir=self.b, merge=short)
+        self.assertFalse(out["ok"]); self.assertIn("미만", out["reason"])
+        self.assertTrue((self.m / "absorbed").exists())
+        self.assertIn("본문 keeper", (self.m / "keeper" / "SKILL.md").read_text())
+
     def test_missing_skill_is_reported(self):
         out = cs.merge_pair("keeper", "nope", mirror_dir=self.m, global_dir=self.g, backup_dir=self.b, merge=_merged)
         self.assertFalse(out["ok"]); self.assertIn("nope", out["reason"])

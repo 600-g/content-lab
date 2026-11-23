@@ -20,6 +20,7 @@ import argparse
 import datetime as _dt
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -29,7 +30,7 @@ from typing import Callable, Optional
 
 from scripts.analyzer import claude_cli
 from scripts.analyzer.gemini import _extract_json
-from scripts.analyzer.prompt import GRADES, CATEGORIES, DIFFICULTIES, AI_TOOLS
+from scripts.analyzer.prompt import GRADES, CATEGORIES, CATEGORY_GUIDE, DIFFICULTIES, AI_TOOLS
 from scripts.skill_builder.installer import LOCAL_MIRROR_DIR, _global_skills_dir
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,7 @@ def build_prompt(batch: list[SkillDoc]) -> str:
     return (
         "너는 AI 스킬 라이브러리 큐레이터다. 아래 스킬들의 등급·카테고리·난이도·AI 도구를 판정하라.\n\n"
         f"[등급 기준]\n{RUBRIC}\n\n"
+        f"[카테고리 기준]\n{CATEGORY_GUIDE}\n\n"
         f"[허용 값] category: {' / '.join(CATEGORIES)} | difficulty: {' / '.join(DIFFICULTIES)} | "
         f"ai_tools (0~5개, 이름 그대로): {' / '.join(AI_TOOLS)}\n\n"
         "[스킬 목록]\n" + "\n".join(blocks) +
@@ -183,14 +185,14 @@ def _set_line(lines: list[str], key: str, value: str) -> None:
     lines.append(f"{key}: {value}")
 
 
-def apply_meta(text: str, fields: dict, *, recategorize: bool = False) -> str:
+def apply_meta(text: str, fields: dict, *, recategorize: bool = False, keep_grade: bool = False) -> str:
     """프론트매터만 패치. grade 는 항상, 나머지는 비었거나 enum 밖일 때만 (recategorize 면 category 도)."""
     m = _FM_RE.match(text)
     if not m:
         return text
     lines = m.group(1).split("\n")
     fm = m.group(1)
-    grade = _norm_grade(fields.get("grade"))
+    grade = "" if keep_grade else _norm_grade(fields.get("grade"))
     if grade:
         _set_line(lines, "grade", grade)
     cur_cat = _fm_get(fm, "category")
@@ -205,11 +207,19 @@ def apply_meta(text: str, fields: dict, *, recategorize: bool = False) -> str:
     return "---\n" + "\n".join(lines) + "\n---\n" + m.group(2)
 
 
-def _patch_file(path: Path, fields: dict, *, recategorize: bool) -> None:
+def _patch_file(path: Path, fields: dict, *, recategorize: bool, keep_grade: bool = False,
+                keep_mtime: bool = False) -> bool:
+    """패치했으면 True. keep_mtime 이면 '최근 갱신' 정렬을 흔들지 않게 mtime 을 되돌린다
+    (대신 상주 서버 인덱스는 mtime 키라 재기동해야 새 카테고리가 보인다)."""
     text = path.read_text(encoding="utf-8", errors="replace")
-    new = apply_meta(text, fields, recategorize=recategorize)
-    if new != text:
-        path.write_text(new, encoding="utf-8")
+    new = apply_meta(text, fields, recategorize=recategorize, keep_grade=keep_grade)
+    if new == text:
+        return False
+    st = path.stat()
+    path.write_text(new, encoding="utf-8")
+    if keep_mtime:
+        os.utime(path, (st.st_atime, st.st_mtime))
+    return True
 
 
 def regrade(
@@ -222,6 +232,8 @@ def regrade(
     report_path: Path | str | None = None,
     batch_size: int = BATCH_SIZE,
     sleep_seconds: float = 0.0,
+    keep_grade: bool = False,
+    keep_mtime: bool = False,
 ) -> list[dict]:
     gdir = Path(global_dir) if global_dir is not None else _global_skills_dir()
     rows: list[dict] = []
@@ -240,10 +252,11 @@ def regrade(
                 "applied": False, "ts": _dt.datetime.now().isoformat(timespec="seconds"),
             }
             if f and apply:
-                _patch_file(d.path, f, recategorize=recategorize)
+                kw = dict(recategorize=recategorize, keep_grade=keep_grade, keep_mtime=keep_mtime)
+                _patch_file(d.path, f, **kw)
                 gp = gdir / d.slug / "SKILL.md"
                 if gp.exists() and "origin: content-lab" in gp.read_text(encoding="utf-8", errors="replace")[:800]:
-                    _patch_file(gp, f, recategorize=recategorize)
+                    _patch_file(gp, f, **kw)
                 row["applied"] = True
             rows.append(row)
         if sleep_seconds and n < len(batches):
@@ -257,11 +270,25 @@ def regrade(
     return rows
 
 
+def _created_within(path: Path, days: int) -> bool:
+    """frontmatter created: 가 오늘로부터 days 일 이내인가. 없거나 깨졌으면 mtime 날짜로."""
+    try:
+        m = _FM_RE.match(path.read_text(encoding="utf-8", errors="replace"))
+        raw = _fm_get(m.group(1), "created") if m else ""
+        day = _dt.date.fromisoformat(raw[:10]) if raw else _dt.date.fromtimestamp(path.stat().st_mtime)
+    except (OSError, ValueError):
+        return False
+    return (_dt.date.today() - day).days <= days
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="스킬 라이브러리 활용도 등급 재판정 (Claude)")
     ap.add_argument("--apply", action="store_true", help="프론트매터에 적용 (기본 dry-run)")
     ap.add_argument("--recategorize", action="store_true", help="유효한 category 도 새 판정으로 교체")
     ap.add_argument("--only", default="", help="쉼표로 구분한 슬러그만")
+    ap.add_argument("--keep-grade", action="store_true", help="등급은 그대로 두고 카테고리 등만 (주간 분류 점검용)")
+    ap.add_argument("--keep-mtime", action="store_true", help="파일 mtime 보존 — '최근 갱신' 정렬 유지. 적용 후 aiskillbox 재기동 필요")
+    ap.add_argument("--since-days", type=int, default=0, help="created 가 최근 N일 이내인 스킬만 (0 = 전체)")
     ap.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     ap.add_argument("--sleep", type=float, default=20.0, help="배치 사이 대기(초) — 119 가드 임계 아래 유지")
     ap.add_argument("--report", default=str(PROJECT_ROOT / "logs" / f"regrade_{_dt.date.today():%Y%m%d}.jsonl"))
@@ -271,14 +298,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.only:
         keep = {s.strip() for s in args.only.split(",") if s.strip()}
         docs = [d for d in docs if d.slug in keep]
+    if args.since_days > 0:
+        docs = [d for d in docs if _created_within(d.path, args.since_days)]
+        logger.info("최근 %d일 등록 %d건만 판정", args.since_days, len(docs))
+        if not docs:
+            return 0
     rows = regrade(docs, apply=args.apply, recategorize=args.recategorize, batch_size=args.batch_size,
-                   sleep_seconds=args.sleep, report_path=args.report)
+                   sleep_seconds=args.sleep, report_path=args.report,
+                   keep_grade=args.keep_grade, keep_mtime=args.keep_mtime)
     changed = [r for r in rows if r["new_grade"] and r["new_grade"] != r["old_grade"]]
     missed = [r["slug"] for r in rows if not r["new_grade"]]
     for r in rows:
         mark = "→" if r["new_grade"] != r["old_grade"] else "="
-        print(f"{r['slug']:48s} {r['old_grade'] or '-'} {mark} {r['new_grade'] or '?'}  {(r['reason'] or '')[:70]}")
-    print(f"\n총 {len(rows)}건 · 변경 {len(changed)}건 · 판정 없음 {len(missed)}건 · {'적용됨' if args.apply else 'dry-run'}")
+        cat = r["category"] or "?"
+        cmark = f"[{r['old_category'] or '-'} → {cat}]" if cat != (r["old_category"] or "") else f"[{cat}]"
+        print(f"{r['slug']:48s} {r['old_grade'] or '-'} {mark} {r['new_grade'] or '?'} {cmark}  {(r['reason'] or '')[:60]}")
+    recat = [r for r in rows if r["category"] and r["category"] != (r["old_category"] or "")]
+    print(f"\n총 {len(rows)}건 · 등급 변경 {len(changed)}건 · 카테고리 다른 판정 {len(recat)}건 · 판정 없음 {len(missed)}건 · "
+          f"{'적용됨' if args.apply else 'dry-run'}{'' if args.recategorize else ' (카테고리는 --recategorize 일 때만 교체)'}")
     if missed:
         print("판정 없음:", ", ".join(missed))
     return 0

@@ -36,6 +36,7 @@ from scripts import push as push_mod
 from scripts import settings_store
 from scripts.collect import collect
 from scripts.scraper import plain_text
+from scripts.analyzer.prompt import BENCHMARK_NOTE_MAX
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 RECENT_FILE = PROJECT_ROOT / "logs" / "recent.json"
@@ -196,6 +197,7 @@ def _run_job(job_id: str) -> None:
         url = job["url"]
         text = job.get("text") or ""
         title = job.get("title") or ""
+        note = job.get("note") or ""
         job["status"] = "running"
         job["stage"] = "텍스트 분석" if text else "scraping"
         _save_jobs()
@@ -203,7 +205,7 @@ def _run_job(job_id: str) -> None:
         # v4.5: SKILL.md 가 유일한 원본 — Notion 등록은 config 옵션 (기본 off).
         summary = collect(
             url, text=text, title=title,
-            register_notion=_notion_enabled(), skip_duplicate=False,
+            register_notion=_notion_enabled(), skip_duplicate=False, note=note,
         )
         with JOBS_LOCK:
             j = JOBS.get(job_id)
@@ -369,9 +371,57 @@ def _looks_like_url(s: str) -> bool:
     return bool(_URL_RE.match((s or "").strip()))
 
 
+def _validate_benchmark(data: dict) -> tuple[dict | None, str]:
+    """mode=benchmark 입력 검증 → ({url, note}, "") 또는 (None, 한글 사유).
+
+    텍스트 탭의 최소 길이 규칙은 적용하지 않는다 — 설명은 짧아도 된다 ("무슨 툴?" 한 줄 OK).
+    """
+    url = str(data.get("url") or "").strip()
+    note = str(data.get("note") or "").strip()
+    if not url:
+        return None, "벤치마킹할 링크(url)가 필요합니다"
+    if not _looks_like_url(url):
+        return None, "유효한 http(s) URL 필요"
+    if not note:
+        return None, "설명/질문(note)이 필요합니다 — 예: 어떤 AI 툴로 만든 건지 분석해줘"
+    if len(note) > BENCHMARK_NOTE_MAX:
+        return None, f"설명이 너무 깁니다 ({len(note)}자) — 최대 {BENCHMARK_NOTE_MAX}자"
+    if data.get("text"):
+        return None, "벤치마킹은 링크 + 설명만 받습니다 (본문 붙여넣기는 ✍️ 텍스트 탭)"
+    return {"url": url, "note": note}, ""
+
+
+def _enqueue(job: dict) -> str:
+    job_id = uuid.uuid4().hex[:12]
+    with JOBS_LOCK:
+        JOBS[job_id] = {"id": job_id, "status": "queued", "stage": "queued",
+                        "started_at": time.time(), **job}
+        _save_jobs()
+    JOB_QUEUE.put(job_id)  # 워커가 순차 처리
+    return job_id
+
+
 @app.post("/api/collect")
 def api_collect():
     data = request.get_json(silent=True) or request.form.to_dict()
+    if not isinstance(data, dict):
+        return jsonify({"ok": False, "error": "JSON 객체 필요"}), 400
+    mode = str(data.get("mode") or "").strip()
+    if mode and mode not in ("url", "text", "benchmark"):
+        return jsonify({"ok": False, "error": f"알 수 없는 mode: {mode[:20]}"}), 400
+    if mode == "benchmark":
+        bm, err = _validate_benchmark(data)
+        if bm is None:
+            return jsonify({"ok": False, "error": err}), 400
+        job_id = _enqueue({
+            "url": bm["url"],
+            "label": bm["url"],
+            "input_kind": "benchmark",
+            "note": bm["note"],     # 워커가 읽는다 — 짧아서(≤2000자) 완료 후에도 남겨 재시도·표시에 쓴다
+            "text": "", "title": "", "text_length": 0,
+        })
+        return jsonify({"ok": True, "job_id": job_id, "queue_size": JOB_QUEUE.qsize()})
+
     url = (data.get("url") or "").strip()
     text = (data.get("text") or "").strip()
     title = (data.get("title") or "").strip()[:200]
@@ -393,24 +443,16 @@ def api_collect():
                 "error": f"텍스트가 너무 짧습니다 ({len(text)}자) — 최소 {plain_text.TEXT_MIN_LEN}자",
             }), 400
 
-    job_id = uuid.uuid4().hex[:12]
     # 큐 UI 는 job["url"] 을 라벨로 쓴다. 붙여넣기는 URL 이 없으므로 제목/본문 앞머리를 보여준다.
     label = url or (title or plain_text.derive_title(text))
-    with JOBS_LOCK:
-        JOBS[job_id] = {
-            "id": job_id,
-            "url": url,
-            "label": label,
-            "input_kind": "paste" if text else "url",
-            "text": text,          # 워커가 읽는다 (완료 시 _run_job 이 비운다)
-            "title": title,
-            "text_length": len(text),
-            "status": "queued",
-            "stage": "queued",
-            "started_at": time.time(),
-        }
-        _save_jobs()
-    JOB_QUEUE.put(job_id)  # 워커가 순차 처리
+    job_id = _enqueue({
+        "url": url,
+        "label": label,
+        "input_kind": "paste" if text else "url",
+        "text": text,          # 워커가 읽는다 (완료 시 _run_job 이 비운다)
+        "title": title,
+        "text_length": len(text),
+    })
     return jsonify({"ok": True, "job_id": job_id, "queue_size": JOB_QUEUE.qsize()})
 
 
@@ -437,6 +479,7 @@ def api_jobs_active():
                     "url": j["url"],
                     "label": j.get("label") or j["url"],
                     "input_kind": j.get("input_kind", "url"),
+                    "note": j.get("note", ""),
                     "text_length": j.get("text_length", 0),
                     "status": j["status"],
                     "stage": j.get("stage", ""),
@@ -560,12 +603,25 @@ def _library_health() -> dict:
         return {"error": str(e)}
 
 
+def _is_external_request() -> bool:
+    """Cloudflare Tunnel 을 거쳐 온 요청 — cloudflared 가 로컬이라 remote_addr 로는 못 가른다."""
+    return bool(request.headers.get("CF-Connecting-IP") or request.headers.get("CF-Ray"))
+
+
 @app.get("/healthz")
 def healthz():
+    """/healthz 는 무인증 공개다. 외부엔 생사만 — 노션 주소·키 설정 여부·실패 URL 은 오너 정보라 로컬에만.
+    112 감시(`~/claude_112.sh`·`mcp_health.py`)는 localhost 로 ok·worker_alive 만 읽는다."""
+    if _is_external_request():
+        return jsonify({
+            "ok": True,
+            "service": "aiskillbox",
+            "worker_alive": bool(_worker_thread and _worker_thread.is_alive()),
+        })
     return jsonify({
         "ok": True,
         "service": "aiskillbox",
-        "version": "5.4",
+        "version": "5.8",
         "library": _library_health(),
         "notion_enabled": _notion_enabled(),
         "last_failure": _last_failure(),

@@ -2,11 +2,13 @@
 
 읽기 전용 공개 API (사이트 자체가 공개). 모든 응답 JSON envelope {ok, ...}, GET 에 CORS *.
 
-  GET /api/library/search?q=&k=&category=&grade=&mode=hybrid|keyword
-  GET /api/library/skills?category=&grade=
+  GET /api/library/search?q=&k=&category=&grade=&mode=hybrid|keyword&sort=relevance|recent|updated
+  GET /api/library/skills?category=&grade=&sort=
   GET /api/library/skills/<slug>[?format=raw]
   GET /api/library/stats
+  GET /api/library/archive           (v5.6 큐레이션이 보관한 스킬 메타 — skills_archive/)
   GET /catalog, /catalog.html        (인덱스 버전 키 캐시 + ETag)
+  GET /archive                       (보관함 게시판 — 같은 템플릿, 검색만 로컬)
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from flask import Flask, Response, jsonify, request
 
 from scripts.library import catalog as lib_catalog
 from scripts.library import search as lib_search
-from scripts.library.index import get_index, is_valid_slug
+from scripts.library.index import ARCHIVE_DIR, get_index, is_valid_slug, normalize_sort
 
 logger = logging.getLogger(__name__)
 
@@ -38,13 +40,17 @@ def register_library_routes(
     app: Flask,
     *,
     mirror_root=None,
+    archive_root=None,
     embed_fn: Optional[Callable[[str], Optional[list[float]]]] = None,
     vectors_loader: Optional[Callable[[], dict]] = None,
 ) -> None:
-    """mirror_root / embed_fn / vectors_loader 는 테스트 주입용 — 운영에서는 기본값(None)."""
+    """mirror_root / archive_root / embed_fn / vectors_loader 는 테스트 주입용 — 운영에서는 기본값(None)."""
 
     def _index():
         return get_index(mirror_root)
+
+    def _archive_index():
+        return get_index(archive_root or ARCHIVE_DIR)
 
     @app.after_request
     def _library_cors(resp: Response) -> Response:
@@ -65,6 +71,7 @@ def register_library_routes(
             category=request.args.get("category") or None,
             grade=request.args.get("grade") or None,
             mode=request.args.get("mode", "hybrid"),
+            sort=request.args.get("sort", "relevance"),
             index=_index(),
             embed_fn=embed_fn,
             vectors=vectors_loader() if vectors_loader else None,
@@ -74,15 +81,29 @@ def register_library_routes(
     @app.get("/api/library/skills")
     def library_list():
         idx = _index()
+        sort = normalize_sort(request.args.get("sort"))
         items = idx.filter(
             category=request.args.get("category") or None,
             grade=(request.args.get("grade") or "").upper() or None,
+            sort=sort,
         )
         return jsonify({
             "ok": True,
             "total": len(items),
+            "sort": sort,
             "index_version": idx.version,
             "items": [{**r.meta(), "page_url": lib_catalog.post_url(r.slug)} for r in items],
+        })
+
+    @app.get("/api/library/archive")
+    def library_archive():
+        idx = _archive_index()
+        items = idx.filter(sort="updated")
+        return jsonify({
+            "ok": True,
+            "total": len(items),
+            "index_version": idx.version,
+            "items": [{**r.meta(), "page_url": f"/archive#{r.slug}"} for r in items],
         })
 
     @app.get("/api/library/skills/<path:slug>")
@@ -113,11 +134,13 @@ def register_library_routes(
 
     def _catalog_response() -> Response:
         idx = _index()
+        n_archived = len(_archive_index().records)
+        version = f"{idx.version}+a{n_archived}"   # 보관함 건수가 바뀌면 푸터 링크도 다시 그린다
         with _CATALOG_LOCK:
-            if _CATALOG_CACHE["version"] != idx.version:
-                html_text = lib_catalog.render_catalog(idx)
-                etag = '"' + hashlib.sha1(idx.version.encode("utf-8")).hexdigest()[:20] + '"'
-                _CATALOG_CACHE.update({"version": idx.version, "html": html_text, "etag": etag})
+            if _CATALOG_CACHE["version"] != version:
+                html_text = lib_catalog.render_catalog(idx, archived_count=n_archived)
+                etag = '"' + hashlib.sha1(version.encode("utf-8")).hexdigest()[:20] + '"'
+                _CATALOG_CACHE.update({"version": version, "html": html_text, "etag": etag})
                 logger.info("카탈로그 재생성: %d건 (%d bytes)", len(idx.records), len(html_text))
             html_text = _CATALOG_CACHE["html"]
             etag = _CATALOG_CACHE["etag"]
@@ -126,6 +149,15 @@ def register_library_routes(
         else:
             resp = Response(html_text, mimetype="text/html")
         resp.headers["ETag"] = etag
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/archive")
+    def archive_page():
+        """보관함 — 큐레이션이 내린 스킬. 되살리기는 CLI `scripts.library.curate --restore <slug>`."""
+        idx = _archive_index()
+        html_text = lib_catalog.render_catalog(idx, archive_mode=True)
+        resp = Response(html_text, mimetype="text/html")
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
@@ -144,6 +176,9 @@ def register_library_routes(
             return _json_error("잘못된 슬러그", 400)
         idx = _index()
         rec = idx.get(slug)
+        if rec is None:
+            idx = _archive_index()      # 보관된 스킬도 같은 상세 페이지로 읽힌다 (보관 배지는 렌더러가)
+            rec = idx.get(slug)
         if rec is None:
             return _json_error(f"스킬 없음: {slug}", 404)
         with _PAGE_LOCK:

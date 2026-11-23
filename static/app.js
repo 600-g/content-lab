@@ -19,6 +19,13 @@ const textOrigin = document.getElementById('text-origin');
 const textCounter = document.getElementById('text-counter');
 const hintUrl = document.getElementById('hint-url');
 const hintText = document.getElementById('hint-text');
+const modeBenchBtn = document.getElementById('mode-bench');
+const paneBench = document.getElementById('pane-bench');
+const benchUrl = document.getElementById('bench-url');
+const benchNote = document.getElementById('bench-note');
+const benchCounter = document.getElementById('bench-counter');
+const hintBench = document.getElementById('hint-bench');
+const BENCH_NOTE_MAX = 2000;  // 서버 prompt.BENCHMARK_NOTE_MAX 와 같은 값
 
 const TEXT_MIN_LEN = 200;   // 서버 plain_text.TEXT_MIN_LEN 와 같은 값
 const jobList = document.getElementById('job-list');
@@ -219,6 +226,11 @@ function isTerminal(status) {
 }
 
 function jobLabel(item) {
+  if (item.input_kind === 'benchmark') {
+    const note = (item.note || '').trim();
+    const short = note.length > 40 ? note.slice(0, 40) + '…' : note;
+    return `🔍 ${item.label || item.url}${short ? ` · ${short}` : ''}`;
+  }
   if (item.input_kind === 'paste' || !item.url || item.url.startsWith('paste://')) {
     const n = item.text_length || 0;
     const t = (item.label || '').trim();
@@ -259,7 +271,8 @@ function renderJobCard(item) {
     // 붙여넣기 잡은 원문을 서버가 완료 시 지우므로 URL 재시도가 불가능하다.
     const retryBtn = (item.input_kind === 'paste' || !item.url)
       ? ''
-      : `<button class="job-retry" data-url="${escapeHtml(item.url)}" type="button">🔄 다시 시도</button>`;
+      : `<button class="job-retry" data-url="${escapeHtml(item.url)}"
+           data-note="${escapeHtml(item.input_kind === 'benchmark' ? (item.note || '') : '')}" type="button">🔄 다시 시도</button>`;
     detail = `<span class="job-err">🚨 ${escapeHtml(err)}</span>${hint}${retryBtn}`;
   }
 
@@ -293,7 +306,9 @@ function renderJobs(items) {
     });
   });
   jobList.querySelectorAll('.job-retry').forEach(btn => {
-    btn.addEventListener('click', () => submitUrl(btn.dataset.url));
+    btn.addEventListener('click', () => (btn.dataset.note
+      ? postCollect({ mode: 'benchmark', url: btn.dataset.url, note: btn.dataset.note })
+      : submitUrl(btn.dataset.url)));
   });
 }
 
@@ -340,13 +355,17 @@ function startPolling() {
 let inputMode = 'url';
 
 function setMode(mode) {
-  inputMode = mode === 'text' ? 'text' : 'url';
+  inputMode = (mode === 'text' || mode === 'bench') ? mode : 'url';
   const isText = inputMode === 'text';
-  if (paneUrl) paneUrl.hidden = isText;
+  const isBench = inputMode === 'bench';
+  const isUrl = inputMode === 'url';
+  if (paneUrl) paneUrl.hidden = !isUrl;
   if (paneText) paneText.hidden = !isText;
-  if (hintUrl) hintUrl.hidden = isText;
+  if (paneBench) paneBench.hidden = !isBench;
+  if (hintUrl) hintUrl.hidden = !isUrl;
   if (hintText) hintText.hidden = !isText;
-  for (const [btn, on] of [[modeUrlBtn, !isText], [modeTextBtn, isText]]) {
+  if (hintBench) hintBench.hidden = !isBench;
+  for (const [btn, on] of [[modeUrlBtn, isUrl], [modeTextBtn, isText], [modeBenchBtn, isBench]]) {
     if (!btn) continue;
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-selected', String(on));
@@ -364,6 +383,15 @@ function updateTextCounter() {
 
 modeUrlBtn?.addEventListener('click', () => { setMode('url'); urlInput?.focus(); });
 modeTextBtn?.addEventListener('click', () => { setMode('text'); textBody?.focus(); });
+modeBenchBtn?.addEventListener('click', () => { setMode('bench'); benchUrl?.focus(); });
+
+function updateBenchCounter() {
+  if (!benchCounter || !benchNote) return;
+  const n = benchNote.value.trim().length;
+  benchCounter.textContent = `${n} / ${BENCH_NOTE_MAX}자`;
+  benchCounter.classList.toggle('over', n > BENCH_NOTE_MAX);
+}
+benchNote?.addEventListener('input', updateBenchCounter);
 textBody?.addEventListener('input', updateTextCounter);
 
 // 링크칸에 본문을 통째로 붙여넣는 일이 흔하다 — 튕겨내지 말고 텍스트 탭으로 옮겨준다.
@@ -413,7 +441,29 @@ form.addEventListener('submit', async (e) => {
 
   const isText = inputMode === 'text';
   let payload;
-  if (isText) {
+  if (inputMode === 'bench') {
+    const url = (benchUrl?.value || '').trim();
+    const note = (benchNote?.value || '').trim();
+    if (!/^https?:\/\/\S+$/.test(url)) {
+      alert('분석할 링크(http/https)를 넣어 주세요');
+      benchUrl?.focus();
+      return;
+    }
+    if (!note) {
+      alert('무엇을 알고 싶은지 설명/질문을 한 줄이라도 적어 주세요');
+      benchNote?.focus();
+      return;
+    }
+    if (note.length > BENCH_NOTE_MAX) {
+      alert(`설명이 너무 깁니다 (${note.length}자) — 최대 ${BENCH_NOTE_MAX}자`);
+      return;
+    }
+    payload = { mode: 'benchmark', url, note };
+    if (benchUrl) benchUrl.value = '';
+    if (benchNote) benchNote.value = '';
+    benchNote?.blur();
+    updateBenchCounter();
+  } else if (isText) {
     const body = (textBody?.value || '').trim();
     if (body.length < TEXT_MIN_LEN) {
       alert(`텍스트가 너무 짧습니다 (${body.length}자) — 최소 ${TEXT_MIN_LEN}자`);
@@ -652,21 +702,77 @@ pinInput?.addEventListener('keydown', e => { if (e.key === 'Enter') doPinAuth();
 // ── 초대코드 관리 (v4.6 — 로그인 + PIN 이중 게이트) ─────────
 const inviteList = document.getElementById('invite-list');
 
+let _inviteRows = [];
 function renderInviteCodes(rows) {
   if (!inviteList) return;
+  _inviteRows = rows;
   if (!rows.length) {
     inviteList.innerHTML = '<li class="mini muted">발급된 코드가 없어요 — [+ 새 코드]로 만들어보세요.</li>';
     return;
   }
-  inviteList.innerHTML = rows.map(r => `<li class="invite-row" data-code="${escapeHtml(r.code)}">
+  inviteList.innerHTML = rows.map(r => `<li class="invite-row" data-code="${escapeHtml(r.code)}" data-sessions="${r.sessions}">
     <code class="invite-code">${escapeHtml(r.code)}</code>
-    <span class="invite-meta">${escapeHtml(r.label || '')} · 기기 ${r.sessions}대</span>
+    <span class="invite-meta">${escapeHtml(r.label || '')}</span>
+    <div class="invite-usage">${inviteUsageHtml(r)}</div>
+    <span class="invite-perms">
+      <label><input type="radio" name="role-${escapeHtml(r.code)}" class="invite-role" value="admin" ${r.role === 'admin' ? 'checked' : ''}> 관리자</label>
+      <label><input type="radio" name="role-${escapeHtml(r.code)}" class="invite-role" value="user" ${r.role !== 'admin' ? 'checked' : ''}> 일반</label>
+      <label><input type="checkbox" class="invite-mcp" ${r.mcp ? 'checked' : ''}> MCP</label>
+    </span>
     <span class="invite-acts">
       <button class="btn-secondary invite-copy" title="복사">복사</button>
       <button class="btn-secondary invite-del" title="삭제">삭제</button>
     </span>
   </li>`).join('');
 }
+
+// "이 코드가 어디에 붙어 있나" — 기기 · claude.ai 커넥터 · 클로드 코드
+function _ago(ts) {
+  if (!ts) return '';
+  const d = (Date.now() - new Date(ts.replace(' ', 'T')).getTime()) / 1000;
+  if (!isFinite(d)) return ts.slice(5, 16).replace('T', ' ');
+  if (d < 3600) return `${Math.max(1, Math.round(d / 60))}분 전`;
+  if (d < 86400) return `${Math.round(d / 3600)}시간 전`;
+  return `${Math.round(d / 86400)}일 전`;
+}
+function inviteUsage(r) {
+  const out = [];
+  for (const d of (r.devices || [])) out.push({ icon: /iPhone|Android|iPad/.test(d.name) ? '📱' : '💻', text: d.name, when: d.last_seen });
+  const c = r.connectors || {};
+  if (c.count) out.push({ icon: '🔌', text: `claude.ai 커넥터 ${c.count}개`, when: c.last_refresh, key: true });
+  if (r.mcp_last_used) out.push({ icon: '⌨️', text: '클로드 코드', when: r.mcp_last_used, key: true });
+  return out;
+}
+function inviteUsageHtml(r) {
+  const u = inviteUsage(r);
+  if (!u.length) return '<span class="usage-none">아무 데도 안 붙음 — 지워도 영향 없음</span>';
+  return u.map(x => `<span class="usage${x.key ? ' key' : ''}">${x.icon} ${escapeHtml(x.text)}<em>${_ago(x.when)}</em></span>`).join('');
+}
+
+async function patchInvite(code, body) {
+  try {
+    const d = await (await fetch(`/api/auth/codes/${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': _pin },
+      body: JSON.stringify(body),
+    })).json();
+    settingsMsg.textContent = d.ok ? `${code} 권한 저장됨` : (d.error || '저장 실패');
+  } catch { settingsMsg.textContent = '네트워크 오류'; }
+  loadInviteCodes();
+}
+
+inviteList?.addEventListener('change', (e) => {
+  const row = e.target.closest('.invite-row');
+  if (!row) return;
+  const code = row.dataset.code;
+  if (e.target.classList.contains('invite-role')) patchInvite(code, { admin: e.target.value === 'admin' });
+  if (e.target.classList.contains('invite-mcp')) {
+    if (!e.target.checked && !confirm(`${code} 의 MCP 연동을 끌까요?\n이 코드로 연결된 Claude 가 바로 끊깁니다.`)) {
+      e.target.checked = true; return;
+    }
+    patchInvite(code, { mcp: e.target.checked });
+  }
+});
 
 async function loadInviteCodes() {
   if (!inviteList || !_pin) return;
@@ -678,12 +784,15 @@ async function loadInviteCodes() {
 
 document.getElementById('invite-new')?.addEventListener('click', async () => {
   if (!_pin) return;
-  const label = prompt('코드 라벨 (예: 폰, 가족) — 비워도 돼요') ?? '';
+  const label = prompt('이름 (예: 맹규, 가족폰) — 누구 코드인지 알아볼 이름') ?? null;
+  if (label === null) return;
+  const admin = confirm('관리자 권한을 줄까요?\n[확인] 관리자 — 수집·설정까지 전부\n[취소] 일반 — 도서관만');
+  const mcp = confirm('MCP 연동(자기 코드로 Claude 에 연결)을 허용할까요?');
   try {
     const d = await (await fetch('/api/auth/codes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': _pin },
-      body: JSON.stringify({ label }),
+      body: JSON.stringify({ label, admin, mcp }),
     })).json();
     if (d.ok) loadInviteCodes();
     else settingsMsg.textContent = d.error || '코드 발급 실패';
@@ -701,8 +810,11 @@ inviteList?.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('.invite-del')) {
-    const n = (row.querySelector('.invite-meta')?.textContent.match(/기기 (\d+)대/) || [])[1] || '0';
-    if (!confirm(`${code} 삭제할까요?\n이 코드로 로그인한 기기 ${n}대가 로그아웃됩니다.`)) return;
+    const r = (_inviteRows || []).find(x => x.code === code) || {};
+    const u = inviteUsage(r);
+    const lines = u.length ? u.map(x => `  ${x.icon} ${x.text} (${_ago(x.when) || '-'})`).join('\n') : '  (붙은 곳 없음)';
+    const warn = u.some(x => x.key) ? '\n\n⚠️ Claude 연결이 있습니다 — 지우면 그 Claude 에서 스킬 도서관이 바로 끊깁니다.' : '';
+    if (!confirm(`${code} 삭제할까요?\n\n이 코드가 붙어 있는 곳:\n${lines}${warn}`)) return;
     try {
       const d = await (await fetch(`/api/auth/codes/${encodeURIComponent(code)}`, {
         method: 'DELETE', headers: { 'X-Admin-Pin': _pin },

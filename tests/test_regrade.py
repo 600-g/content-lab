@@ -160,5 +160,46 @@ class RegradeRunTest(unittest.TestCase):
         self.assertIn("grade: S", (self.m / "s0" / "SKILL.md").read_text())
 
 
+class CategoryPassTest(unittest.TestCase):
+    """2026-11-23 주간 분류 점검 — 정의가 프롬프트에 실리고, 등급·mtime 을 건드리지 않는 모드."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.d = Path(self.tmp.name)
+        self.m = self.d / "mirror"; self.g = self.d / "global"
+        self.p = _write(self.m, "s0", FM.format(slug="s0", grade="S", diff="초급", cat="자동화"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_prompt_carries_category_definitions(self):
+        prompt = rg.build_prompt(rg.load_all(self.m))
+        self.assertIn("카테고리 기준", prompt)
+        self.assertIn("이유만으로 자동화로 고르지 않는다", prompt)
+
+    def test_keep_grade_changes_only_category(self):
+        out = rg.apply_meta(self.p.read_text(), {"grade": "C", "category": "개발"}, recategorize=True, keep_grade=True)
+        fm = out.split("\n---", 1)[0]
+        self.assertIn("grade: S", fm); self.assertIn("category: 개발", fm)
+
+    def test_keep_mtime_preserves_timestamp(self):
+        os.utime(self.p, (1_700_000_000, 1_700_000_000))
+        call = lambda prompt, **kw: json.dumps({"items": [{"slug": "s0", "grade": "S", "grade_reason": "x",
+                                                           "category": "개발", "difficulty": "초급", "ai_tools": []}]})
+        rg.regrade(rg.load_all(self.m), call=call, apply=True, recategorize=True, keep_grade=True,
+                   keep_mtime=True, global_dir=self.g)
+        self.assertIn("category: 개발", self.p.read_text())
+        self.assertEqual(int(self.p.stat().st_mtime), 1_700_000_000)
+
+    def test_created_within(self):
+        import datetime as dt
+        today = dt.date.today().isoformat()
+        fresh = _write(self.m, "s1", FM.format(slug="s1", grade="S", diff="초급", cat="개발").replace(
+            "origin: content-lab", f"origin: content-lab\ncreated: {today}"))
+        old = _write(self.m, "s2", FM.format(slug="s2", grade="S", diff="초급", cat="개발").replace(
+            "origin: content-lab", "origin: content-lab\ncreated: 2026-01-01"))
+        self.assertTrue(rg._created_within(fresh, 8))
+        self.assertFalse(rg._created_within(old, 8))
+
+
 if __name__ == "__main__":
     unittest.main()

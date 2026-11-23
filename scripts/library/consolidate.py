@@ -33,6 +33,12 @@ from scripts.skill_builder.installer import LOCAL_MIRROR_DIR, _global_skills_dir
 logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _FM_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.S)
+MIN_KEEP_RATIO = 0.6
+
+
+def _body_of(path: Path) -> str:
+    m = _FM_RE.match(Path(path).read_text(encoding="utf-8", errors="replace"))
+    return (m.group(2) if m else "").strip()
 
 
 def _fm_get(fm: str, key: str) -> str:
@@ -100,6 +106,14 @@ def merge_pair(
     merged = merge(kp, new, primary, "web")
     if not (merged.raw or {}).get("_is_merged"):
         return {"ok": False, "reason": "합병 LLM 실패 — 아무것도 바꾸지 않음", "keeper": keeper, "absorbed": absorbed}
+
+    # 축소 가드 (2026-11-23): Claude 가 빠지면 Gemini 가 '합성' 대신 요약을 내놓는다 — 44k자 문서가 1.5k자가 된
+    # 실사고. 합친 본문이 큰 쪽 원본 본문의 MIN_KEEP_RATIO 미만이면 아무것도 바꾸지 않는다.
+    base = max(len(_body_of(kp)), len(_body_of(ap)))
+    if base and len(merged.body_md or "") < MIN_KEEP_RATIO * base:
+        return {"ok": False, "keeper": keeper, "absorbed": absorbed, "provider": getattr(merged, "provider", ""),
+                "reason": f"합병 본문이 원본의 {int(MIN_KEEP_RATIO * 100)}% 미만 ({len(merged.body_md or '')}/{base}자) — "
+                          "아무것도 바꾸지 않음. --content 로 직접 합성본을 넣을 것"}
 
     # 출처 합집합 (absorbed 의 출처를 전부 보존)
     urls = list(merged.raw.get("_merged_source_urls") or [])
@@ -210,6 +224,12 @@ def apply_synthesized(
 
     # 원본 목록 — 멤버마다 이미 가진 원본들(없으면 자기 자신)을 이어 붙여 frontmatter + 출처 아래 표로
     content = apply_to_md(content, merge_lists(*(originals_of(mirror_dir / s / "SKILL.md") for s in members)))
+    if not re.search(r"^created:\s*\d{4}-\d{2}-\d{2}", content, re.M):   # v5.6 — 합성본이 등록일을 잃지 않게
+        from scripts.library.curate import fm_get, fm_set
+        km = _FM_RE.match((mirror_dir / keeper / "SKILL.md").read_text(encoding="utf-8", errors="replace"))
+        kept = fm_get(km.group(1), "created") if km else ""
+        if kept:
+            content = fm_set(content, "created", kept)
     any_global = any((gdir / slug / "SKILL.md").exists() for slug in members)
     if backup_dir:
         b = Path(backup_dir)

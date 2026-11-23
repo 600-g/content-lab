@@ -4,7 +4,8 @@ auth_store.py 와 같은 규약: 0600 · atomic write · threading.Lock · mtime
 비밀(client_secret · 인가코드 · access · refresh)은 sha256 만 저장한다.
 
 폐기: 모든 grant 에 승인한 invite_code 를 박아두고, 검증 때마다 그 코드가 auth.json 에
-아직 있는지 본다 (지연 폐기). 초대코드 삭제 = 그 코드로 붙은 커넥터도 즉시 끊김.
+아직 있고 **MCP 권한이 켜져 있는지** 본다 (지연 폐기). 초대코드 삭제 또는 MCP 체크 해제
+= 그 코드로 붙은 커넥터도 즉시 끊김.
 
 설계: docs/superpowers/specs/2026-08-27-remote-mcp-oauth-design.md
 """
@@ -100,7 +101,8 @@ class OAuthStore:
     # ── 클라이언트 ───────────────────────────────────────────
 
     def create_client(self, name: str, redirect_uris: list[str], *,
-                      source: str = "manual", public: bool = False) -> tuple[str, Optional[str]]:
+                      source: str = "manual", public: bool = False,
+                      owner_code: Optional[str] = None) -> tuple[str, Optional[str]]:
         client_id = "cli_" + secrets.token_urlsafe(16)
         secret = None if public else secrets.token_urlsafe(32)
         with self._lock:
@@ -112,8 +114,44 @@ class OAuthStore:
                 "source": source,
                 "created_at": _now(),
             }
+            if owner_code:
+                # /connect 셀프 발급 — 코드 삭제·재발급 때 이 표식으로 함께 정리한다
+                self._data["clients"][client_id]["owner_code"] = str(owner_code)
             self._save()
         return client_id, secret
+
+    def clients_of_owner(self, owner_code: str) -> list[dict]:
+        with self._lock:
+            self._load()
+            return [{"client_id": cid, "name": c.get("name", ""), "created_at": c.get("created_at", "")}
+                    for cid, c in self._data["clients"].items()
+                    if owner_code and c.get("owner_code") == owner_code]
+
+    def connectors_by_invite(self) -> dict[str, dict]:
+        """초대코드 → 살아있는 claude.ai 커넥터 요약 {count, last_refresh, clients}.
+
+        refresh grant 는 갱신 때마다 새로 발급되므로 created_at 이 곧 '마지막 갱신(=사용)' 시각이다.
+        """
+        now = time.time()
+        out: dict[str, dict] = {}
+        with self._lock:
+            self._load()
+            for g in self._data["refresh"].values():
+                if g.get("expires_at", 0) < now:
+                    continue
+                row = out.setdefault(g.get("invite_code", ""), {"count": 0, "last_refresh": "", "clients": []})
+                row["count"] += 1
+                row["last_refresh"] = max(row["last_refresh"], g.get("created_at", ""))
+                name = (self._data["clients"].get(g.get("client_id", "")) or {}).get("name", "삭제된 클라이언트")
+                if name not in row["clients"]:
+                    row["clients"].append(name)
+        return out
+
+    def delete_clients_of_owner(self, owner_code: str) -> int:
+        ids = [c["client_id"] for c in self.clients_of_owner(owner_code)]
+        for cid in ids:
+            self.delete_client(cid)
+        return len(ids)
 
     def get_client(self, client_id: str) -> Optional[dict]:
         with self._lock:
@@ -230,8 +268,8 @@ class OAuthStore:
                 return None
             if resource is not None and g.get("resource") != resource:
                 return None
-            if not self._auth_store().has_code(g.get("invite_code", "")):
-                return None  # 지연 폐기 — 초대코드가 사라지면 grant 도 죽는다
+            if not self._auth_store().code_allows_mcp(g.get("invite_code", "")):
+                return None  # 지연 폐기 — 초대코드가 사라지거나 MCP 권한이 꺼지면 grant 도 죽는다
             return json.loads(json.dumps(g))
 
     def validate_access(self, token: str, *, resource: str) -> Optional[dict]:

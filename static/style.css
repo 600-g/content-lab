@@ -51,7 +51,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 
 body {
   margin: 0;
@@ -85,6 +85,10 @@ body {
   background-size: auto, 24px 24px, auto, auto, auto;
 }
 
+/* iOS 26~ 홈 화면 앱 상태바 블러 제거 — 맨 위 불투명 고정 띠(6px+)가 있으면 iOS 가 그 색으로 칠하고 블러를 안 그린다 */
+/* 홈 화면 앱뿐 아니라 사파리에서도 켠다 — 사파리는 safe-area 가 0 이라 6px 띠(배경과 같은 색)만 남는다 */
+.status-cover { display: block; position: fixed; top: 0; left: 0; right: 0; width: 100%; height: max(6px, env(safe-area-inset-top)); background: var(--bg); z-index: 2147483000; pointer-events: none; }
+
 /* ── 톱바 ────────────────────────────────────────────── */
 .topbar {
   position: sticky;
@@ -95,9 +99,8 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
-  background: rgba(5, 7, 13, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  /* 상단은 불투명 — 블러·반투명 금지 (상태바 색 = theme-color = --bg 와 이어지게) */
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 .topbar::after {
@@ -151,7 +154,13 @@ body {
 }
 .chip:hover { background: rgba(62, 230, 255, 0.16); box-shadow: var(--glow-cyan); }
 .chip:active { transform: translate(1px, 1px); }
-.chip-label { font-family: var(--font-pixel); letter-spacing: 0.08em; }
+.chip-label { font-family: var(--font-pixel); letter-spacing: 0.08em; white-space: nowrap; }
+.chip { white-space: nowrap; flex-shrink: 0; }
+/* 좁은 폰: 톱바 칩 4개(도서관·MCP·설정·메뉴)가 들어가도록 브랜드 글자를 접는다 */
+@media (max-width: 430px) {
+  .topbar:has(#settings-toggle) .brand-name { display: none; }
+  .topbar-actions { gap: 6px; }
+}
 
 .drawer-toggle {
   width: 40px;
@@ -314,6 +323,15 @@ main {
 .text-title, .text-origin { font-size: 16px; }
 #text-counter { margin: 0; text-align: right; font-size: 11px; }
 #text-counter.ready { color: var(--lime, #b6f04d); }
+/* v5.8 🔍 벤치마킹 탭 — 탭 3개가 좁은 폰(320~360px)에서도 한 줄에 들어가게 */
+.mode-tab { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  .mode-tabs { gap: 4px; }
+  .mode-tab { padding: 9px 4px; font-size: 12px; letter-spacing: 0; }
+}
+#pane-bench textarea { min-height: 110px; }
+#bench-counter { margin: 0; text-align: right; font-size: 11px; }
+#bench-counter.over { color: var(--magenta); }
 
 .input-wrap {
   position: relative;
@@ -1223,8 +1241,24 @@ html, body { touch-action: pan-y; }
 .invite-box { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line, #232833); }
 .invite-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .invite-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.invite-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.invite-head b { white-space: nowrap; }
+.invite-head #invite-new { width: auto; margin: 0; padding: 8px 14px; }
+.invite-row { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap;
+  padding: 10px 12px; border: 1px solid var(--line, #1e2a45); border-radius: var(--r-sm, 8px); background: var(--surface-2, #131b30); }
 .invite-code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; letter-spacing: 0.06em; }
-.invite-meta { font-size: 11.5px; color: var(--dim, #8b95a6); flex: 1; }
+.invite-meta { font-size: 11.5px; color: var(--dim, #8b95a6); flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .invite-acts { display: flex; gap: 6px; }
+.invite-perms { display: flex; gap: 12px; font-size: 12.5px; color: var(--text-soft, #c3cde2); flex: 1 1 auto; flex-wrap: wrap; }
+.invite-code { flex: none; }
+.invite-usage { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.invite-usage .usage { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--surface-3, #1a2440);
+  color: var(--text-soft, #c3cde2); white-space: nowrap; }
+.invite-usage .usage.key { color: var(--cyan, #3ee6ff); border: 1px solid rgba(62,230,255,.35); }
+.invite-usage .usage em { font-style: normal; color: var(--muted, #7f8aa8); margin-left: 5px; }
+.invite-usage .usage-none { font-size: 11.5px; color: var(--muted, #7f8aa8); }
+.invite-perms label { white-space: nowrap; }
+.invite-acts { margin-left: auto; }
+.invite-acts .btn-secondary { width: auto; margin-top: 0; min-height: 32px; }
+.invite-perms label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.invite-perms input { accent-color: var(--cyan, #3ee6ff); margin: 0; }
 .invite-acts .btn-secondary { padding: 4px 10px; font-size: 11.5px; }

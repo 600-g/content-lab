@@ -126,7 +126,7 @@ class AuthRoutesTest(unittest.TestCase):
     # ── redeem ──────────────────────────────────────────────
 
     def test_redeem_sets_cookie_and_grants_access(self):
-        code = self.store.create_code("폰")
+        code = self.store.create_code("폰", role="admin")
         r = self.client.post("/api/auth/redeem", json={"code": code, "device": "테스트"})
         self.assertEqual(r.status_code, 200)
         body = r.get_json()
@@ -174,7 +174,7 @@ class AuthRoutesTest(unittest.TestCase):
     # ── 코드 관리 (로그인 + PIN 이중 게이트) ─────────────────
 
     def _login(self) -> None:
-        code = self.store.create_code("셋업")
+        code = self.store.create_code("셋업", role="admin")
         self.client.post("/api/auth/redeem", json={"code": code})
 
     def test_codes_crud_requires_login_and_pin(self):

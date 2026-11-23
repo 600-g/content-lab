@@ -3,6 +3,8 @@
 v2.4 변경 (2026-05-25):
 - 메타 quote 박스 폐기 (30초 핵심·메타·도구·적용대상 stripe 다 제거)
 - frontmatter 6키만: name / description / origin / grade / difficulty / category / ai_tools / sources
+- v5.6: + created (YYYY-MM-DD 최초 등록일). 합병·재작성 시엔 기존 값을 raw["_created"] 로 받아 보존한다
+- v5.8: + kind: benchmark (벤치마킹 탭 산출물만, raw["_benchmark"])
 - 본문: # 제목 + 💡 1줄 + body_md(자유 형식) + ## 출처. 7섹션 강제 없음.
 - 태그·적용대상·날짜·합병 메타 줄·이모지 아이콘 prefix 폐기.
 """
@@ -90,7 +92,8 @@ def _source_line(u: str) -> str:
 
 def render_skill_md(result: "AnalysisResult", source_url: str, source_type: str) -> str:
     """SKILL.md — v2.4 lean. 제목 + 💡 1줄 + body + 출처."""
-    today = datetime.date.today().isoformat()  # noqa: F841 — 호환용 (현재 본문엔 미사용)
+    today = datetime.date.today().isoformat()
+    created = str(result.raw.get("_created") or "").strip() or today   # 합병이면 기존 등록일 유지
     source_urls: list[str] = result.raw.get("_merged_source_urls") or [source_url]
 
     # body — v2.4 우선, legacy fallback
@@ -108,10 +111,14 @@ def render_skill_md(result: "AnalysisResult", source_url: str, source_type: str)
     tools_yaml = ", ".join(f'"{t}"' for t in (result.ai_tools or []))
     sources_yaml = "\n".join(f"  - {u}" for u in source_urls)
 
+    # v5.8: 벤치마킹 탭 산출물 표시 — 이 한 줄뿐. 일반 스킬과 합병하지 않는 판별에 쓴다 (collect._is_benchmark_skill)
+    kind_line = "kind: benchmark\n" if result.raw.get("_benchmark") else ""
+
     frontmatter = f"""---
 name: {result.skill_name}
 description: {description}
 origin: content-lab
+{kind_line}created: {created}
 grade: {result.grade}
 difficulty: {result.difficulty or "중급"}
 category: {result.category}

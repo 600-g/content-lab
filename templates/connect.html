@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="robots" content="noindex">
+<title>aiskillbox · MCP 연동</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+/* 이 페이지 버튼은 전역 button(청키 프라이머리) 스타일을 쓰지 않는다 — 전부 all:unset 후 재정의 */
+.cx-btn, .cx-btn-primary, .cx-card-btn, .cx-close, .cx-seg button { all: unset; box-sizing: border-box; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; font-family: var(--font-body); }
+.cx-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; height: 32px;
+  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.cx-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.cx-btn:active { transform: scale(.97); }
+.cx-btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px;
+  border-radius: 10px; background: var(--cyan); color: #04121a; font-size: 15px; font-weight: 800; }
+.cx-btn-primary:active { transform: scale(.985); }
+.cx-btn-primary[disabled] { opacity: .6; pointer-events: none; }
+
+.cx-wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px calc(48px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 14px; }
+.cx-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.cx-card h2 { margin: 0 0 10px; font-size: 16px; }
+.cx-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cx-code { font-family: ui-monospace, Menlo, monospace; font-size: 17px; letter-spacing: .08em; color: var(--cyan); }
+.cx-badge { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-soft); }
+.cx-badge.on { border-color: var(--green); color: var(--green); }
+.cx-badge.off { border-color: var(--red); color: var(--red); }
+.cx-badge.admin { border-color: var(--magenta); color: var(--magenta); }
+.cx-muted { color: var(--muted); font-size: 13px; line-height: 1.65; margin: 8px 0 0; }
+
+/* 연결 선택 카드 — 폰: 앱 설정 목록형 행 / PC: 나란한 카드 */
+.cx-pick { display: flex; flex-direction: column; gap: 10px; }
+.cx-card-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px;
+  border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text);
+  transition: border-color .15s, background .15s, transform .15s; }
+.cx-card-btn:active { background: var(--surface-3); }
+.cx-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: rgba(62,230,255,.1); border: 1px solid rgba(62,230,255,.3); }
+.cx-ico.alt { background: rgba(255,107,240,.1); border-color: rgba(255,107,240,.3); }
+.cx-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cx-txt b { font-size: 15px; font-weight: 700; }
+.cx-txt small { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.cx-tag { align-self: flex-start; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; color: var(--cyan);
+  border: 1px solid rgba(62,230,255,.4); }
+.cx-chev { flex: 0 0 auto; color: var(--muted); font-size: 20px; line-height: 1; }
+.cx-go { display: none; }
+@media (min-width: 680px) {
+  .cx-pick { flex-direction: row; }
+  .cx-card-btn { flex: 1; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; }
+  .cx-card-btn:hover { border-color: var(--cyan); transform: translateY(-2px); background: var(--surface-3); }
+  .cx-chev { display: none; }
+  .cx-go { display: inline-block; margin-top: auto; font-size: 13px; font-weight: 700; color: var(--cyan); }
+}
+
+/* 가이드 — 폰: 아래에서 올라오는 시트 / PC: 가운데 대화상자 */
+.cx-modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: flex-end; justify-content: center;
+  background: rgba(0,0,0,.62); }
+.cx-modal.open { display: flex; animation: cxfade .18s ease; }
+.cx-sheet { width: 100%; max-height: 94dvh; display: flex; flex-direction: column; background: var(--surface-solid);
+  border-top: 1px solid var(--line-strong); border-radius: 18px 18px 0 0; animation: cxup .22s ease; }
+.cx-grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 8px auto 0; }
+.cx-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }
+.cx-sheet-head h3 { margin: 0; font-size: 17px; }
+.cx-close { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; background: var(--surface-3); color: var(--text); font-size: 16px; }
+.cx-close:hover { background: var(--line-strong); }
+.cx-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); }
+@media (min-width: 680px) {
+  .cx-modal { align-items: center; padding: 24px; }
+  .cx-sheet { max-width: 640px; max-height: 86vh; border: 1px solid var(--line-strong); border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5); animation: cxpop .18s ease; }
+  .cx-grip { display: none; }
+  .cx-sheet-head { padding: 16px 20px; }
+  .cx-body { padding: 18px 20px 24px; }
+}
+@keyframes cxfade { from { opacity: 0 } }
+@keyframes cxup { from { transform: translateY(40px); opacity: .4 } }
+@keyframes cxpop { from { transform: scale(.97); opacity: 0 } }
+
+.cx-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.cx-steps > li { counter-increment: st; position: relative; padding-left: 36px; font-size: 14px; line-height: 1.7; min-width: 0; }
+.cx-steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--cyan-deep); color: #fff; font-size: 12.5px; display: flex;
+  align-items: center; justify-content: center; font-weight: 700; }
+.cx-steps small { color: var(--muted); display: block; font-size: 12.5px; line-height: 1.65; }
+.cx-cmd { display: flex; align-items: stretch; margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 10px;
+  background: #03050a; overflow: hidden; }
+.cx-cmd pre { flex: 1; min-width: 0; margin: 0; padding: 11px 12px; font-family: ui-monospace, Menlo, monospace;
+  font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; color: var(--text-soft); }
+.cx-cmd .cx-btn { height: auto; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--surface-2); min-width: 58px; }
+.cx-label { margin-top: 10px; }
+.cx-warn { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--amber); color: var(--amber);
+  font-size: 12.5px; line-height: 1.65; }
+.cx-help { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px;
+  line-height: 1.7; color: var(--text-soft); }
+.cx-help b { color: var(--text); }
+.cx-seg { display: flex; padding: 3px; gap: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 14px; }
+.cx-seg button { flex: 1; text-align: center; height: 34px; line-height: 34px; border-radius: 8px; font-size: 13px; color: var(--muted); }
+.cx-seg button.on { background: var(--surface-3); color: var(--cyan); font-weight: 700; }
+.cx-hidden { display: none !important; }
+/* 톱바 왼쪽 = 뒤로가기 — 홈 화면 앱(PWA)은 브라우저 뒤로가기 버튼이 없다 (스킬 글 페이지와 같은 규약) */
+.cx-back { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px;
+  background: var(--cyan); color: #04121a; font-weight: 800; font-size: 14px; text-decoration: none;
+  box-shadow: 3px 3px 0 var(--cyan-deep); white-space: nowrap; }
+.cx-back:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--cyan-deep); }
+.cx-note { font-size: 12.5px; color: var(--amber); margin: 0 0 12px; }
+@media (min-width: 680px) { .cx-note.mobile-only { display: none; } }
+kbd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 1px 6px; border: 1px solid var(--line-strong);
+  border-radius: 4px; background: var(--surface-2); }
+.cx-steps a { color: var(--cyan); }
+.cx-steps code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--cyan); }
+</style>
+</head>
+<body>
+<!-- iOS 26~27 홈 화면 앱은 상태바 아래에 시스템 블러를 그린다(theme-color·status-bar-style 로는 못 막음).
+     맨 위에 화면 폭 전체·불투명·6px 이상인 고정 띠가 있으면 iOS 가 그 색으로 상태바를 칠하고 블러를 그리지 않는다 -->
+<div class="status-cover" aria-hidden="true"></div>
+<div class="bg-fx" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="cx-back" href="{{ '/' if me.is_admin else '/catalog' }}" data-back aria-label="뒤로가기">← 뒤로</a>
+  <div class="topbar-actions">
+    <a class="chip" href="/catalog"><span>📚</span><span class="chip-label">도서관</span></a>
+    {% if me.is_admin %}<a class="chip" href="/"><span>＋</span><span class="chip-label">수집</span></a>{% endif %}
+  </div>
+</header>
+
+<main class="cx-wrap">
+  <section class="cx-card">
+    <h2>🔌 MCP 연동</h2>
+    <p class="cx-muted" style="margin-top:0">MCP로 연결하면 내가 쓰는 Claude가 이 스킬 도서관을 직접 검색합니다.
+      "스킬 찾아: 인스타 릴스 기획"처럼 말하면 맞는 스킬을 찾아 그대로 따라 해 줍니다.</p>
+  </section>
+
+  <section class="cx-card">
+    <h2>내 코드</h2>
+    <div class="cx-row">
+      <span class="cx-code" id="my-code">{{ me.code }}</span>
+      <button class="cx-btn" data-copy="{{ me.code }}">복사</button>
+    </div>
+    <div class="cx-row" style="margin-top:10px">
+      {% if me.label %}<span class="cx-badge">{{ me.label }}</span>{% endif %}
+      {% if me.is_admin %}<span class="cx-badge admin">관리자</span>{% else %}<span class="cx-badge">일반</span>{% endif %}
+      {% if me.mcp %}<span class="cx-badge on">MCP 연동 가능</span>{% else %}<span class="cx-badge off">MCP 권한 없음</span>{% endif %}
+    </div>
+    <p class="cx-muted">이 코드는 비밀번호와 같습니다. 남에게 보여주지 마세요.</p>
+  </section>
+
+  {% if me.mcp %}
+  <section class="cx-card">
+    <h2>어디에 연결할까요?</h2>
+    <div class="cx-pick">
+      <button type="button" class="cx-card-btn" data-open="guide-web">
+        <span class="cx-ico">💬</span>
+        <span class="cx-txt">
+          <b>Claude 앱·웹</b>
+          <small>평소 채팅하는 Claude(claude.ai)에서 씁니다. 한 번 연결하면 폰 앱에도 따라옵니다.</small>
+          <span class="cx-tag">폰 · PC</span>
+        </span>
+        <span class="cx-chev">›</span>
+        <span class="cx-go">연결 가이드 보기 →</span>
+      </button>
+      <button type="button" class="cx-card-btn" data-open="guide-code">
+        <span class="cx-ico alt">🖥</span>
+        <span class="cx-txt">
+          <b>클로드 코드</b>
+          <small>개발할 때 쓰는 Claude Code(터미널)에 붙입니다. 명령 한 줄이면 끝납니다.</small>
+          <span class="cx-tag">PC 전용</span>
+        </span>
+        <span class="cx-chev">›</span>
+        <span class="cx-go">연결 가이드 보기 →</span>
+      </button>
+    </div>
+  </section>
+  {% else %}
+  <section class="cx-card">
+    <h2>MCP 연동 권한이 꺼져 있어요</h2>
+    <p class="cx-muted" style="margin-top:0">이 코드로는 도서관 보기만 할 수 있습니다. Claude에 연결하고 싶으면
+      코드를 준 관리자에게 <b>MCP 권한</b>을 켜 달라고 요청하세요. 켜지면 이 페이지를 새로고침하세요.</p>
+  </section>
+  {% endif %}
+
+  <section class="cx-card">
+    <div class="cx-row" style="justify-content:space-between">
+      <span class="cx-muted" style="margin:0">이 기기에서 나가기 (다른 기기·연결된 Claude는 그대로)</span>
+      <button class="cx-btn" id="logout">로그아웃</button>
+    </div>
+  </section>
+</main>
+
+{% if me.mcp %}
+<!-- 가이드: claude.ai -->
+<div class="cx-modal" id="guide-web" role="dialog" aria-modal="true" aria-label="Claude 앱·웹 연결 가이드">
+  <div class="cx-sheet">
+    <div class="cx-grip" aria-hidden="true"></div>
+    <div class="cx-sheet-head"><h3>💬 Claude 앱·웹에 연결하기</h3><button class="cx-close" data-close aria-label="닫기">✕</button></div>
+    <div class="cx-body">
+    <p class="cx-note mobile-only">📱 폰에서도 되지만, 값 붙여넣기가 많아서 컴퓨터 브라우저가 편합니다. 5분이면 끝나요.</p>
+    <ol class="cx-steps">
+      <li><b>연결 정보 발급</b> — 아래 버튼을 누르세요.
+        <small>Claude가 이 도서관에 들어올 때 쓰는 열쇠입니다. 비밀번호(Secret)는 지금 한 번만 보이니 창을 닫기 전에 다 붙여 넣으세요.</small>
+        <div style="margin-top:10px"><button class="cx-btn-primary" id="issue-client">🔑 연결 정보 발급받기</button></div>
+        {% if me.oauth_client %}<small id="prev-client">이미 발급한 정보가 있습니다 ({{ me.oauth_client.created_at[:10] }}). 다시 발급하면 예전 정보로 만든 연결은 끊깁니다.</small>{% endif %}
+        <div id="client-box" class="cx-hidden">
+          <small class="cx-label">서버 주소 (URL)</small>
+          <div class="cx-cmd"><pre>{{ me.mcp_url }}</pre><button class="cx-btn" data-copy="{{ me.mcp_url }}">복사</button></div>
+          <small class="cx-label">OAuth Client ID</small>
+          <div class="cx-cmd"><pre id="cid"></pre><button class="cx-btn" data-copy-from="cid">복사</button></div>
+          <small class="cx-label">OAuth Client Secret</small>
+          <div class="cx-cmd"><pre id="csec"></pre><button class="cx-btn" data-copy-from="csec">복사</button></div>
+          <div class="cx-warn">⚠️ Secret은 다시 볼 수 없습니다. 잃어버리면 버튼을 다시 눌러 새로 발급하세요.</div>
+        </div>
+      </li>
+      <li><b>claude.ai 커넥터 화면 열기</b>
+        <small>새 탭에서 <a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener">claude.ai/settings/connectors</a> 를 엽니다. 왼쪽 아래 내 이름 → <b>설정</b> → <b>커넥터</b>로 가도 됩니다.</small>
+      </li>
+      <li><b>커스텀 커넥터 추가</b> 버튼을 누릅니다.
+        <small>이름: <b>스킬박스</b> (아무 이름이나 괜찮아요)<br>원격 MCP 서버 URL: 1번의 <b>서버 주소</b> 붙여 넣기<br>
+          <b>고급 설정</b>을 펼쳐서 <b>OAuth Client ID</b>, <b>OAuth Client Secret</b> 칸에 1번 값을 붙여 넣고 <b>추가</b>.</small>
+      </li>
+      <li><b>연결 → 로그인 → 허용</b>
+        <small>추가한 스킬박스 옆 <b>연결</b>을 누르면 이 사이트 창이 뜹니다. 로그인 화면이 나오면 <b>내 코드</b>({{ me.code }})를 넣고,
+          "Claude 가 스킬을 읽도록 허용할까요?" 화면에서 <b>허용</b>을 누르면 연결 완료입니다.</small>
+      </li>
+      <li><b>써 보기</b>
+        <small>새 채팅 입력창 아래 <b>＋ / 도구(🔧)</b> 메뉴에서 스킬박스가 켜져 있는지 확인하고 이렇게 말해 보세요.</small>
+        <div class="cx-cmd"><pre>스킬 찾아: 인스타 릴스 기획하는 법</pre><button class="cx-btn" data-copy="스킬 찾아: 인스타 릴스 기획하는 법">복사</button></div>
+        <small>📱 폰 Claude 앱은 같은 계정이면 자동으로 따라옵니다. 따로 할 일이 없습니다.</small>
+      </li>
+    </ol>
+    <div class="cx-help"><b>잘 안 될 때</b><br>
+      · "등록되지 않은 클라이언트" → Client ID를 잘못 붙였거나 재발급 전 값입니다. 다시 발급해서 넣으세요.<br>
+      · 연결 버튼 뒤 오류 → Secret 앞뒤에 공백이 들어갔는지 확인하세요.<br>
+      · 커스텀 커넥터 메뉴가 안 보임 → 플랜에 따라 이름이나 개수 제한이 다를 수 있습니다. 회사·팀 계정이면 관리자 허용이 필요할 수 있습니다.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 가이드: Claude Code -->
+<div class="cx-modal" id="guide-code" role="dialog" aria-modal="true" aria-label="클로드 코드 연결 가이드">
+  <div class="cx-sheet">
+    <div class="cx-grip" aria-hidden="true"></div>
+    <div class="cx-sheet-head"><h3>🖥 클로드 코드에 연결하기</h3><button class="cx-close" data-close aria-label="닫기">✕</button></div>
+    <div class="cx-body">
+    <p class="cx-note mobile-only">📱 클로드 코드는 컴퓨터 프로그램입니다. 이 화면을 PC에서 열거나, 폰에서는 위의 Claude 앱·웹 연결을 쓰세요.</p>
+    <div class="cx-seg" role="tablist">
+      <button class="on" data-os="mac">Mac</button><button data-os="win">Windows</button>
+    </div>
+    <ol class="cx-steps">
+      <li><b>터미널 열기</b>
+        <small data-os-show="mac"><kbd>⌘</kbd> + <kbd>Space</kbd> → "터미널" 입력 → 엔터</small>
+        <small data-os-show="win" class="cx-hidden">시작 버튼 → "PowerShell" 검색 → 열기</small>
+      </li>
+      <li><b>클로드 코드가 있는지 확인</b>
+        <div class="cx-cmd"><pre>claude --version</pre><button class="cx-btn" data-copy="claude --version">복사</button></div>
+        <small>숫자(버전)가 나오면 3번으로 가세요. "command not found"가 나오면 아래 설치 명령을 붙여 넣고, 끝나면 터미널을 껐다 켜세요.</small>
+        <div class="cx-cmd" data-os-show="mac"><pre>curl -fsSL https://claude.ai/install.sh | bash</pre><button class="cx-btn" data-copy="curl -fsSL https://claude.ai/install.sh | bash">복사</button></div>
+        <div class="cx-cmd cx-hidden" data-os-show="win"><pre>irm https://claude.ai/install.ps1 | iex</pre><button class="cx-btn" data-copy="irm https://claude.ai/install.ps1 | iex">복사</button></div>
+      </li>
+      <li><b>연결 명령 붙여 넣기</b> — 내 코드가 이미 들어 있습니다. 복사 → 터미널에 붙여 넣기 → 엔터.
+        <div class="cx-cmd"><pre id="cc-cmd">claude mcp add --transport http --scope user skillbox {{ me.mcp_url }} --header "Authorization: Bearer {{ me.code }}"</pre><button class="cx-btn" data-copy-from="cc-cmd">복사</button></div>
+        <small>"Added HTTP MCP server skillbox" 비슷한 문구가 나오면 성공입니다. <code>--scope user</code> 덕분에 어느 폴더에서 열어도 붙어 있습니다.</small>
+      </li>
+      <li><b>연결 확인</b> — <code>claude</code> 를 실행하고 입력창에 <code>/mcp</code> 를 쳐 보세요.
+        <small>목록에 <b>skillbox · connected</b>(✔)가 보이면 완료입니다.</small>
+      </li>
+      <li><b>써 보기</b>
+        <div class="cx-cmd"><pre>스킬 찾아: 토큰 아끼는 법</pre><button class="cx-btn" data-copy="스킬 찾아: 토큰 아끼는 법">복사</button></div>
+      </li>
+    </ol>
+    <div class="cx-help"><b>잘 안 될 때</b><br>
+      · 이미 있다고 나옴 → <code>claude mcp remove skillbox --scope user</code> 후 3번 다시<br>
+      · <b>failed</b> / 401 → 코드가 삭제됐거나 MCP 권한이 꺼진 것입니다. 관리자에게 확인하세요.<br>
+      · 연결을 끊고 싶으면 → <code>claude mcp remove skillbox --scope user</code></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  function copy(text, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = '복사됨'; setTimeout(function () { btn.textContent = t; }, 1400); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy],[data-copy-from]');
+    if (b) {
+      var text = b.dataset.copy != null ? b.dataset.copy : document.getElementById(b.dataset.copyFrom).textContent;
+      copy(text.trim(), b); return;
+    }
+    var o = e.target.closest('[data-open]');
+    if (o) { document.getElementById(o.dataset.open).classList.add('open'); document.body.style.overflow = 'hidden'; return; }
+    if (e.target.closest('[data-close]') || e.target.classList.contains('cx-modal')) {
+      document.querySelectorAll('.cx-modal.open').forEach(function (m) { m.classList.remove('open'); });
+      document.body.style.overflow = ''; return;
+    }
+    var os = e.target.closest('[data-os]');
+    if (os) {
+      os.parentNode.querySelectorAll('[data-os]').forEach(function (x) { x.classList.toggle('on', x === os); });
+      document.querySelectorAll('[data-os-show]').forEach(function (x) { x.classList.toggle('cx-hidden', x.dataset.osShow !== os.dataset.os); });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('.cx-modal.open').forEach(function (m) { m.classList.remove('open'); document.body.style.overflow = ''; });
+  });
+  if (/Windows/i.test(navigator.userAgent)) { var w = document.querySelector('[data-os="win"]'); if (w) w.click(); }
+
+  var issue = document.getElementById('issue-client');
+  if (issue) issue.addEventListener('click', function () {
+    var prev = document.getElementById('prev-client');
+    if (prev && !confirm('다시 발급하면 예전 정보로 만든 claude.ai 연결이 끊깁니다. 계속할까요?')) return;
+    issue.disabled = true;
+    fetch('/api/me/mcp-client', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { alert(d.error || '발급 실패'); return; }
+      document.getElementById('cid').textContent = d.client_id;
+      document.getElementById('csec').textContent = d.client_secret;
+      document.getElementById('client-box').classList.remove('cx-hidden');
+      issue.textContent = '✅ 발급 완료 — 아래 값을 복사하세요';
+      if (prev) prev.remove();
+    }).catch(function () { alert('네트워크 오류'); }).finally(function () { issue.disabled = false; });
+  });
+
+  // 사이트 안에서 왔으면 그 화면으로, 링크로 바로 열었으면 홈(관리자 = 수집, 일반 = 도서관)으로
+  document.querySelectorAll('[data-back]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      var same = false;
+      try { same = !!document.referrer && new URL(document.referrer).origin === location.origin
+                   && new URL(document.referrer).pathname !== '/login'; } catch (err) {}
+      if (same && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  });
+
+  document.getElementById('logout').addEventListener('click', function () {
+    if (!confirm('이 기기에서 로그아웃할까요?')) return;
+    fetch('/api/auth/logout', { method: 'POST' }).finally(function () { location.replace('/login'); });
+  });
+})();
+</script>
+</body>
+</html>

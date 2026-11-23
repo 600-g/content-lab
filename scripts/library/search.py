@@ -17,12 +17,15 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
+from scripts.library import aliases
 from scripts.library.index import (
     CATEGORY_ORDER,
     GRADE_ORDER,
     LibraryIndex,
     SkillRecord,
     get_index,
+    normalize_sort,
+    sort_records,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,11 +58,16 @@ def tokenize(text: str) -> list[str]:
     """소문자 → 영숫자/한글 런 분리. 한글 런(3자+)은 2-gram 추가 (조사/어미 변형 흡수).
 
     영문은 단어 그대로만 (prefix 확장 안 함 — 과매칭 방지).
+    v5.6: 별칭 사전(`aliases.py`)으로 한글 표기·줄임말을 정규 토큰에 접는다 — "클로드" 와 "claude",
+    "지피티" 와 "gpt" 가 색인·질의 양쪽에서 같은 토큰을 낸다.
     """
     if not text:
         return []
-    out: list[str] = []
+    base: list[str] = []
     for tok in _TOKEN_RE.findall(text.lower()):
+        base.append(tok)
+    out: list[str] = []
+    for tok in aliases.expand_all(base):
         out.append(tok)
         if "가" <= tok[0] <= "힣" and len(tok) >= 3:
             out.extend(tok[i:i + 2] for i in range(len(tok) - 1))
@@ -287,17 +295,23 @@ def search(
     category: str | None = None,
     grade: str | None = None,
     mode: str = "hybrid",
+    sort: str = "relevance",
     index: LibraryIndex | None = None,
     embed_fn: EmbedFn | None = None,
     vectors: dict[str, list[float]] | None = None,
 ) -> dict:
-    """하이브리드 검색. 항상 dict envelope 반환 (ok/error)."""
+    """하이브리드 검색. 항상 dict envelope 반환 (ok/error).
+
+    sort: relevance(기본) · recent(최초 등록일) · updated(수정 시각). recent/updated 는 관련도 상위
+    k 건을 고른 뒤 날짜로 재정렬한다 — 약한 매치가 날짜만으로 올라오지 않게.
+    """
     t0 = time.time()
     q, k, category, grade, err = _validate(query, k, category, grade)
     if err:
         return {"ok": False, "error": err, "query": q, "results": []}
     idx = index or get_index()
     mode = "keyword" if mode == "keyword" else "hybrid"
+    sort = normalize_sort(sort)
 
     kw = keyword_rank(q, idx)
     rank_lists: dict[str, list[tuple[str, float]]] = {"kw": kw}
@@ -338,7 +352,7 @@ def search(
     sem_rank = {slug: i for i, (slug, _) in enumerate(sem, start=1)}
     sem_score = dict(sem)
 
-    results = []
+    picked: list[tuple[SkillRecord, float]] = []
     for slug, score in fused:
         rec = idx.get(slug)
         if rec is None:
@@ -347,9 +361,18 @@ def search(
             continue
         if grade and rec.grade != grade:
             continue
+        picked.append((rec, score))
+        if len(picked) >= k:
+            break
+    score_of = {rec.slug: sc for rec, sc in picked}
+    ordered = sort_records((rec for rec, _ in picked), sort)
+
+    results = []
+    for rec in ordered:
+        slug = rec.slug
         item = rec.meta()
         item.update({
-            "score": round(score, 6),
+            "score": round(score_of[slug], 6),
             "kw_rank": kw_rank.get(slug),
             "sem_rank": sem_rank.get(slug),
             "sem_score": round(sem_score[slug], 4) if slug in sem_score else None,
@@ -359,13 +382,12 @@ def search(
             "catalog_url": f"/catalog#{slug}",             # 구버전 링크 호환
         })
         results.append(item)
-        if len(results) >= k:
-            break
 
     return {
         "ok": True,
         "query": q,
         "mode": mode,
+        "sort": sort,
         "semantic_used": semantic_used,
         "semantic_skip_reason": semantic_skip_reason,
         "total_indexed": len(idx.records),

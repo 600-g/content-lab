@@ -131,9 +131,12 @@ def register_oauth_grants(app: Flask, *, store=None, auth=None, cfg: Optional[di
         client, out = _validate_authorize(c)
         if client is None:
             return out
-        if _invite_code_of_request() is None:
+        invite = _invite_code_of_request()
+        if invite is None:
             nxt = quote(request.full_path.rstrip("?"), safe="")
             return redirect(f"{LOGIN_PATH}?next={nxt}")
+        if not _auth().code_allows_mcp(invite):
+            return _err_page("이 초대코드에는 MCP 연동 권한이 없습니다 — 관리자에게 요청하세요")
         if consent_template is None:
             return "CONSENT", 200
         return render_template(consent_template, client_name=client["name"],
@@ -149,6 +152,8 @@ def register_oauth_grants(app: Flask, *, store=None, auth=None, cfg: Optional[di
         if invite is None:
             nxt = quote(request.full_path.rstrip("?"), safe="")
             return redirect(f"{LOGIN_PATH}?next={nxt}")
+        if not _auth().code_allows_mcp(invite):
+            return _err_page("이 초대코드에는 MCP 연동 권한이 없습니다 — 관리자에게 요청하세요")
         params = out
         if request.form.get("approve") != "yes":
             q = {"error": "access_denied"}

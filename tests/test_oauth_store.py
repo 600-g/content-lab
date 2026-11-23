@@ -46,7 +46,7 @@ class OAuthStoreTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="oauth_store_"))
         self.auth = AuthStore(self.dir / "auth.json")
-        self.code = self.auth.create_code("테스트")
+        self.code = self.auth.create_code("테스트", mcp=True)
         self.st = OAuthStore(self.dir / "oauth.json", auth_store=self.auth)
 
     def tearDown(self):

@@ -22,6 +22,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterable, Optional
 
+from scripts.library import aliases
 from scripts.library import catalog_template as T
 from scripts.library.index import (
     CATEGORY_ORDER,
@@ -37,7 +38,9 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = PROJECT_ROOT / "logs" / "catalog.html"
 PAGE_TITLE = "두근 스킬 도서관"
+ARCHIVE_TITLE = "두근 스킬 보관함"
 DATA_TEXT_BODY_CHARS = 1500
+NEW_BADGE_DAYS = 7     # 등록 7일 이내 카드엔 NEW 배지
 TOOL_CHIP_MAX = 10
 RELATED_MAX = 6
 
@@ -47,10 +50,10 @@ CATEGORY_KEYS = {
 }
 CATEGORY_BLURB = {
     "프롬프트": "복붙해서 바로 쓰는 프롬프트 묶음과 프롬프트 설계 원리.",
-    "자동화": "에이전트 · MCP · 워크플로우로 반복 업무를 없애는 스킬.",
-    "콘텐츠": "영상 · SNS · 글쓰기 등 콘텐츠 제작과 기획.",
-    "디자인": "이미지 생성, 일관성 유지, 시각 자산 제작.",
-    "개발": "Claude Code · API · 개발 환경과 코딩 워크플로우.",
+    "자동화": "한 번 세팅하면 스스로 도는 루프 · 봇 · 업무 대행 에이전트.",
+    "콘텐츠": "영상 · 음성 · SNS · 글쓰기 등 콘텐츠 제작과 기획.",
+    "디자인": "이미지 생성 · 사진 변환 · UI 시안 · 시각 자산 제작.",
+    "개발": "Claude Code · 플러그인 · MCP 세팅과 앱 · 웹 · 게임 만들기.",
     "업무": "문서 · 분석 · 투자 · 회사 운영 같은 실무 생산성.",
     "기타": "위 분류에 딱 맞지 않는 나머지 유용한 스킬.",
 }
@@ -245,20 +248,37 @@ def _body_without_title(r: SkillRecord) -> tuple[str, str]:
 
 # ── 카탈로그(게시판 목록) ────────────────────────────────────────
 
+def _is_new(r: SkillRecord, *, now: float | None = None) -> bool:
+    try:
+        created = time.mktime(time.strptime(r.created_date, "%Y-%m-%d"))
+    except (ValueError, OverflowError):
+        return False
+    return ((now or time.time()) - created) < NEW_BADGE_DAYS * 86400
+
+
 def _render_card(r: SkillRecord, i: int) -> str:
     src_type = r.source_types[0] if r.source_types else "web"
     tools_s = " · ".join(r.ai_tools) if r.ai_tools else "도구 미지정"
     meta_line = f"{r.difficulty + ' · ' if r.difficulty else ''}{tools_s}"
     url = post_url(r.slug)
+    badges = _grade_badge(r.grade) + _source_badge(src_type)
+    if r.archived:
+        badges += f'<span class="arch">보관 {_esc(r.archived)}</span>'
+    elif _is_new(r):
+        badges += '<span class="new">NEW</span>'
+    reason = f'  <p class="creason">↳ {_esc(r.archive_reason)}</p>\n' if r.archived and r.archive_reason else ""
+    # data-date 는 목록 모드 ::after 가 그대로 보여준다 — 등록일. 갱신일은 data-updated.
     return (
         f'<article class="card" style="--i:{i}" id="{_esc(r.slug)}" data-group="{category_key(r.category)}" '
         f'data-grade="{_esc(r.grade)}" data-source="{_esc(src_type)}" '
         f'data-tools="{_esc(" ".join(tool_key(t) for t in r.ai_tools))}" '
-        f'data-date="{_esc(r.updated_date)}" data-text="{_esc(_data_text(r))}">\n'
-        f'  <div class="chead">{_grade_badge(r.grade)}{_source_badge(src_type)}'
-        f'<span class="date">{_esc(r.updated_date)}</span></div>\n'
+        f'data-date="{_esc(r.created_date)}" data-created="{_esc(r.created_date)}" '
+        f'data-updated="{_esc(r.updated_date)}" data-text="{_esc(_data_text(r))}">\n'
+        f'  <div class="chead">{badges}'
+        f'<span class="date" title="등록 {_esc(r.created_date)} · 갱신 {_esc(r.updated_date)}">{_esc(r.created_date)}</span></div>\n'
         f'  <h3><a class="tlink" href="{_esc(url)}">{_esc(r.title)}</a></h3>\n'
         f'  <p class="desc">{_esc(plain_text(r.description))}</p>\n'
+        f'{reason}'
         f'  <p class="cmeta">{_esc(meta_line)}</p>\n'
         f'  <div class="acts">\n'
         f'    <a class="btn primary" href="{_esc(url)}">읽기</a>\n'
@@ -304,8 +324,23 @@ def _chips(items: Iterable[tuple[str, str]], cls: str, attr: str) -> str:
     return "".join(f'<button class="{cls}" data-{attr}="{_esc(k)}">{_esc(label)}</button>' for k, label in items)
 
 
-def render_catalog(index: LibraryIndex, *, nonce: str | None = None) -> str:
-    """인덱스 → 게시판 HTML (자체완결)."""
+CATALOG_TAGLINE = (
+    "수집한 콘텐츠를 <b>SKILL.md</b> 로 자산화한 게시판입니다. "
+    "제목을 누르면 <b>사이트 안에서</b> 전문을 읽고, 원본이 필요할 때만 <b>원본 ↗</b> 로 나갑니다. "
+    "검색은 한글·영문 표기를 함께 보고 의미가 비슷한 글도 <b>관련</b> 으로 붙여 줍니다. "
+    "AI 는 같은 자료를 <code>/api/library/search</code> · MCP <code>search_skills</code> 로 씁니다."
+)
+ARCHIVE_TAGLINE = (
+    "격주 큐레이션이 <b>현재 모델·도구 기준으로 더 도움이 안 된다</b>고 판정해 내려둔 스킬입니다. "
+    "검색·MCP 에는 안 뜨지만 전문은 그대로 읽을 수 있습니다. 되살리려면 터미널에서 "
+    "<code>scripts.library.curate --restore &lt;slug&gt;</code>."
+)
+
+
+def render_catalog(
+    index: LibraryIndex, *, nonce: str | None = None, archived_count: int = 0, archive_mode: bool = False,
+) -> str:
+    """인덱스 → 게시판 HTML (자체완결). archive_mode 면 보관함 문구 + 의미검색 호출 생략."""
     nonce = nonce or secrets.token_urlsafe(16)
     recs = index.records
     stats = index.stats()
@@ -324,11 +359,22 @@ def render_catalog(index: LibraryIndex, *, nonce: str | None = None) -> str:
     )
     last = stats["last_updated"]
     last_short = f"{last[5:7]}.{last[8:10]}" if len(last) >= 10 else "-"
+    if archive_mode:
+        foot = '<p class="foot"><a href="/catalog">← 스킬 도서관으로</a></p>'
+    elif archived_count:
+        foot = (f'<p class="foot">보관함 {archived_count}건 — 현재 기준으로 내려둔 스킬. '
+                f'<a href="/archive">보관함 보기 →</a></p>')
+    else:
+        foot = ""
     return T.CATALOG_PAGE.format(
         csp=T.CSP.format(nonce=nonce),
         fonts=T.FONT_LINKS,
         nonce=nonce,
-        title=_esc(PAGE_TITLE),
+        title=_esc(ARCHIVE_TITLE if archive_mode else PAGE_TITLE),
+        kicker="ARCHIVE" if archive_mode else "SKILL LIBRARY",
+        h1_a="스킬" if not archive_mode else "스킬",
+        h1_b="보관함" if archive_mode else "도서관",
+        tagline=ARCHIVE_TAGLINE if archive_mode else CATALOG_TAGLINE,
         css=T.BASE_CSS + T.CATALOG_CSS,
         js=T.CATALOG_JS,
         generated_kst=time.strftime("%Y-%m-%d %H:%M"),
@@ -340,6 +386,9 @@ def render_catalog(index: LibraryIndex, *, nonce: str | None = None) -> str:
         grade_chips=grade_chips,
         tool_chips=tool_chips,
         sections=_render_sections(recs),
+        archive_flag="1" if archive_mode else "0",
+        foot_html=foot,
+        alias_json=_esc(aliases.alias_json()),
     )
 
 
@@ -374,7 +423,16 @@ def render_skill_page(rec: SkillRecord, index: LibraryIndex, *, nonce: str | Non
     if rec.difficulty:
         chips.append(f'<span class="tag">{_esc(rec.difficulty)}</span>')
     chips += [f'<span class="tag">{_esc(t)}</span>' for t in rec.ai_tools]
-    chips.append(f'<span class="date">{_esc(rec.updated_date)}</span>')
+    chips.append(f'<span class="date" title="최초 등록">등록 {_esc(rec.created_date)}</span>')
+    if rec.updated_date != rec.created_date:
+        chips.append(f'<span class="date" title="마지막 수정">갱신 {_esc(rec.updated_date)}</span>')
+    if rec.refreshed:
+        chips.append(f'<span class="tag">최신화 {_esc(rec.refreshed)}</span>')
+    notice = ""
+    if rec.archived:
+        chips.append(f'<span class="arch">보관 {_esc(rec.archived)}</span>')
+        notice = (f'<div class="notice"><b>보관된 스킬</b> — {_esc(rec.archive_reason or "현재 기준으로 활용도가 낮다고 판정")}. '
+                  f'검색·MCP 에는 나오지 않습니다. 되살리기: <code>scripts.library.curate --restore {_esc(rec.slug)}</code></div>')
     sources_html = "".join(
         f'<span class="tag">✍️ 직접 입력한 텍스트</span>' if _is_paste(u)
         else f'<a href="{_esc(u)}" target="_blank" rel="noopener noreferrer">{_esc(u)}</a>'
@@ -388,6 +446,8 @@ def render_skill_page(rec: SkillRecord, index: LibraryIndex, *, nonce: str | Non
         slug=_esc(rec.slug),
         meta_chips="".join(chips),
         origin_button=_origin_button(rec, cls="btn"),
+        notice_html=notice,
+        back_url="/archive" if rec.archived else "/catalog",
         callout=(f'<div class="callout">{_esc(plain_text(callout))}</div>' if callout else ""),
         body_html=render_markdown(body),
         sources_html=sources_html,

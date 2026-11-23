@@ -13,6 +13,7 @@ from typing import Optional
 
 from flask import Flask, Response, jsonify, request
 
+from scripts import auth_store as auth_store_mod
 from scripts.library import mcp_server
 from scripts.mcp_remote import config as mcp_config
 from scripts.mcp_remote import oauth_store as store_mod
@@ -33,8 +34,9 @@ def _rpc_error(req_id, code: int, message: str, status: int):
                     "error": {"code": code, "message": message}}), status
 
 
-def register_transport(app: Flask, *, store=None, cfg: Optional[dict] = None) -> None:
-    """store/cfg 는 테스트 주입용 — 운영에서는 기본값(None)."""
+def register_transport(app: Flask, *, store=None, cfg: Optional[dict] = None,
+                       auth_store=None) -> None:
+    """store/cfg/auth_store 는 테스트 주입용 — 운영에서는 기본값(None)."""
     mcp_server.use_local_backend()   # 자기호출 루프 차단 (Task 2)
 
     def _cfg() -> dict:
@@ -69,6 +71,22 @@ def register_transport(app: Flask, *, store=None, cfg: Optional[dict] = None) ->
         resp.headers["WWW-Authenticate"] = _challenge(error)
         return resp
 
+    def _auth():
+        return auth_store if auth_store is not None else auth_store_mod.get_store()
+
+    def _invite_bearer_ok(token: str) -> bool:
+        """초대코드 자체를 Bearer 로 — Claude Code·Cursor 등 헤더를 직접 넣는 클라이언트용 (v5.7).
+
+        OAuth 를 못 타는 클라이언트가 /connect 에서 복사한 내 코드 하나로 붙는다.
+        MCP 권한이 켜진 코드만 통과하고, 체크 해제·코드 삭제 즉시 끊긴다 (매 요청 auth.json 확인).
+        """
+        if not token.upper().startswith("DGN-"):
+            return False
+        if not _auth().code_allows_mcp(token):
+            return False
+        _auth().touch_mcp(token)   # 설정 화면의 "클로드 코드 마지막 사용" 표시용
+        return True
+
     def _origin_ok(c: dict) -> bool:
         origin = request.headers.get("Origin")
         if not origin:
@@ -88,7 +106,7 @@ def register_transport(app: Flask, *, store=None, cfg: Optional[dict] = None) ->
         if not token:
             return _unauthorized("Bearer 토큰이 필요합니다")
         grant = _store().validate_access(token, resource=mcp_config.resource_id(c))
-        if grant is None:
+        if grant is None and not _invite_bearer_ok(token):
             return _unauthorized("토큰이 유효하지 않거나 만료되었습니다",
                                  error="invalid_token")
 

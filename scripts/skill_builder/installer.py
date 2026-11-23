@@ -136,12 +136,14 @@ def _frontmatter_sources(text: str) -> list[str]:
     return urls
 
 
-def find_existing_by_url(source_url: str) -> Path | None:
+def find_existing_by_url(source_url: str, accept=None) -> Path | None:
     """이미 같은 URL이 **출처(sources)** 에 포함된 스킬 찾기 (정규화 URL 비교).
 
     v4.4.5: 본문 전체 URL 스캔 → frontmatter sources 한정. 본문의 참고 링크
     (예: 다른 스킬 예시 속 github/nodejs 링크)에 걸려 무관한 스킬로 합병되던
     false positive 차단.
+    v5.8: accept(path)->bool 을 주면 그 조건을 통과한 스킬만 — 같은 URL 의 일반 스킬과
+    벤치마킹 스킬이 공존할 수 있어서 (collect 가 관점이 같은 쪽만 고른다).
     """
     if not LOCAL_MIRROR_DIR.exists():
         return None
@@ -149,7 +151,7 @@ def find_existing_by_url(source_url: str) -> Path | None:
     for skill_md in LOCAL_MIRROR_DIR.glob("*/SKILL.md"):
         try:
             for u in _frontmatter_sources(skill_md.read_text(encoding="utf-8")):
-                if normalize_url(u) == target:
+                if normalize_url(u) == target and (accept is None or accept(skill_md)):
                     return skill_md
         except Exception:  # noqa: BLE001
             continue

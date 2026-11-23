@@ -36,7 +36,7 @@ class GrantsTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="oauth_grants_"))
         self.auth = AuthStore(self.dir / "auth.json")
-        self.code = self.auth.create_code("테스트")
+        self.code = self.auth.create_code("테스트", mcp=True)
         self.token = self.auth.redeem(self.code, device="test")
         self.st = OAuthStore(self.dir / "oauth.json", auth_store=self.auth)
         self.cid, self.secret = self.st.create_client("Claude", [REDIRECT])
