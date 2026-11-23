@@ -230,7 +230,7 @@ def _t_run_op_command(cmd: str) -> dict:
 def _t_write_config(patches: dict) -> dict:
     if not isinstance(patches, dict):
         return {"ok": False, "error": "patches 는 객체여야 합니다"}
-    allowed = ("dedup", "ig_block", "chat", "notion", "library")
+    allowed = ("dedup", "ig_block", "chat", "library")
     res = config_store.patch(patches, allowed_prefixes=allowed)
     res["ok"] = True
     return res
@@ -479,8 +479,7 @@ def _register_all() -> None:
     register(ToolSpec(
         name="write_config",
         description=(
-            "config.json 의 dedup.* / ig_block.* / chat.* / notion.* / library.* 키만 패치 가능 "
-            "(notion.register_on_collect 로 수집 시 Notion 등록 on/off). "
+            "config.json 의 dedup.* / ig_block.* / chat.* / library.* 키만 패치 가능. "
             "patches 는 점 표기 키와 값의 객체. 예: {\"dedup.threshold\": 0.85}."
         ),
         input_schema={

@@ -166,20 +166,20 @@ def _push_for_job(job: dict) -> None:
         elif r.get("partial_ok"):
             title = "aiskillbox · ⚠️ 부분 성공"
             body = name
-            url = r.get("notion_web_url") or "/"
+            url = r.get("post_url") or "/"  # 알림 탭 → 사이트 안 게시글
         elif r.get("skipped"):
             title = "aiskillbox · ⏭ 이미 등록됨"
             body = name
-            url = r.get("notion_web_url") or "/"
+            url = r.get("post_url") or "/"  # 알림 탭 → 사이트 안 게시글
         elif skill.get("merged"):
             title = "aiskillbox · 🔀 합병 완료"
             body = name
-            url = r.get("notion_web_url") or "/"
+            url = r.get("post_url") or "/"  # 알림 탭 → 사이트 안 게시글
         else:
             title = "aiskillbox · ✅ 스킬화 완료"
             grade = skill.get("grade", "")
             body = f"[{grade}] {name}" if grade else name
-            url = r.get("notion_web_url") or "/"
+            url = r.get("post_url") or "/"  # 알림 탭 → 사이트 안 게시글
         sent = push_mod.send_push(title, body, url=url, tag="aiskillbox-job")
         if sent:
             log.info("Web Push 발송: %d기기", sent)
@@ -202,10 +202,10 @@ def _run_job(job_id: str) -> None:
         job["stage"] = "텍스트 분석" if text else "scraping"
         _save_jobs()
     try:
-        # v4.5: SKILL.md 가 유일한 원본 — Notion 등록은 config 옵션 (기본 off).
+        # SKILL.md 가 유일한 원본 — Notion 연동은 2026-11-23 은퇴 (_archive/notion/).
         summary = collect(
             url, text=text, title=title,
-            register_notion=_notion_enabled(), skip_duplicate=False, note=note,
+            skip_duplicate=False, note=note,
         )
         with JOBS_LOCK:
             j = JOBS.get(job_id)
@@ -222,8 +222,6 @@ def _run_job(job_id: str) -> None:
         url = summary.get("url") or url
         if summary.get("ok") and not summary.get("skipped"):
             skill = summary.get("skill", {})
-            web = summary.get("notion_web_url", "")
-            app_url = web.replace("https://", "notion://") if web else ""
             _save_recent({
                 "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "url": url,
@@ -233,9 +231,6 @@ def _run_job(job_id: str) -> None:
                 "category": skill.get("category", ""),
                 "merged": skill.get("merged", False),
                 "source_count": skill.get("source_count", 1),
-                "notion_page": summary.get("stages", {}).get("notion", ""),
-                "notion_app_url": app_url,
-                "notion_web_url": web,
                 "post_url": f"/skill/{skill.get('name', '')}" if skill.get("name") else "",
             })
     except Exception as e:  # noqa: BLE001
@@ -270,20 +265,6 @@ def _worker_loop() -> None:
             log.exception("워커 루프 오류: %s", e)
         finally:
             JOB_QUEUE.task_done()
-
-
-def _notion_urls() -> dict:
-    """통합 Notion 페이지 URL — 앱 + 웹 둘 다 노출."""
-    db_id = os.getenv("NOTION_DB_ID", "").replace("-", "")
-    hub_id = os.getenv("NOTION_HUB_PAGE_ID", "").replace("-", "")
-    out = {"db_app": "", "db_web": "", "hub_app": "", "hub_web": ""}
-    if db_id:
-        out["db_app"] = f"notion://www.notion.so/{db_id}"
-        out["db_web"] = f"https://www.notion.so/{db_id}"
-    if hub_id:
-        out["hub_app"] = f"notion://www.notion.so/{hub_id}"
-        out["hub_web"] = f"https://www.notion.so/{hub_id}"
-    return out
 
 
 def _build_id() -> str:
@@ -333,19 +314,10 @@ def _request_pin() -> str:
 
 
 # ── 라우트 ───────────────────────────────────────────────
-def _notion_enabled() -> bool:
-    """수집 시 Notion 등록 여부 — config.json notion.register_on_collect (기본 False, v4.5 부터 옵션)."""
-    try:
-        from scripts import config_store
-        return bool(config_store.get("notion.register_on_collect", False))
-    except Exception:  # noqa: BLE001
-        return False
-
-
 @app.get("/")
 def index():
     resp = make_response(render_template(
-        "index.html", notion=_notion_urls(), notion_enabled=_notion_enabled(),
+        "index.html",
         catalog_url="/catalog", build_id=_build_id()))
     resp.headers["Cache-Control"] = "no-cache, must-revalidate"
     return resp
@@ -621,19 +593,16 @@ def healthz():
     return jsonify({
         "ok": True,
         "service": "aiskillbox",
-        "version": "5.8",
+        "version": "5.9",
         "library": _library_health(),
-        "notion_enabled": _notion_enabled(),
         "last_failure": _last_failure(),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
-        "notion_configured": bool(os.getenv("NOTION_API_KEY")),
         "push_configured": push_mod.push_configured(),
         "push_subscriptions": push_mod.subscription_count(),
         "recent_count": len(_load_recent()),
         "active_jobs": sum(1 for j in JOBS.values() if j.get("status") == "running"),
         "queued_jobs": sum(1 for j in JOBS.values() if j.get("status") == "queued"),
         "worker_alive": bool(_worker_thread and _worker_thread.is_alive()),
-        "notion": _notion_urls(),
     })
 
 

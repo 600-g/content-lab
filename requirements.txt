@@ -13,7 +13,6 @@ lxml>=5.2.0                 # trafilatura 의존
 google-generativeai>=0.7.0  # Gemini API (무료 1500/day)
 
 # Notion DB
-notion-client>=2.2.1
 
 # 웹 UI (aiskillbox.600g.net)
 flask>=3.0.0

@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 4. **사이트는 초대코드로 전체 잠금이다.** `/healthz`·`/mcp`·`/oauth/*` 외 모든 `/api/*` 는 무토큰이면 401 이 정상 — curl 은 `-H "X-Auth-Token: $TOKEN"`. 예외 목록의 단일 진실은 `scripts/auth_routes.py:_ALLOW_EXACT` (여기에 베끼지 않는다).
 5. **로그는 `logs/launchd_stderr.log`** (수십 MB 무로테이션, ANSI 이스케이프 혼입). stdout 은 기동 배너뿐. 커넥터 생사 진단 1순위는 `grep -a "POST /oauth/token" logs/launchd_stderr.log | tail`.
 6. **grep 할 때 `.claude/worktrees/`(v4.5 시절 전체 사본)·`venv/`·`__pycache__` 를 제외할 것** — 안 하면 옛 코드가 현행으로 잡힌다.
-7. **문서보다 코드가 단일 진실인 것**: 본문 섹션(`scripts/analyzer/prompt.py:ALLOWED_HEADINGS`) · 게이트 예외(`auth_routes.py:_ALLOW_EXACT`) · MCP 도구(`scripts/library/mcp_server.py:TOOLS`) · enum(`analyzer/prompt.py` + `notion_client/register.py`). 이 문서가 목록을 들고 있던 동안 코드가 바뀐 적이 세 번이다.
+7. **문서보다 코드가 단일 진실인 것**: 본문 섹션(`scripts/analyzer/prompt.py:ALLOWED_HEADINGS`) · 게이트 예외(`auth_routes.py:_ALLOW_EXACT`) · MCP 도구(`scripts/library/mcp_server.py:TOOLS`) · enum(`analyzer/prompt.py`). 이 문서가 목록을 들고 있던 동안 코드가 바뀐 적이 세 번이다.
 8. **명령어는 전부 `venv/bin/python`** — 이 맥에 bare `python` 이 없다.
 
 ## What this is
@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 사람이 보는 곳: https://aiskillbox.600g.net (`/catalog` 게시판, `/skill/<slug>` 게시글). Local: http://localhost:5050 (launchd `com.doogeun.aiskillbox`, Cloudflare Tunnel token-mode)
 - AI 가 보는 곳: `GET /api/library/search?q=` · stdio MCP(`scripts/library/mcp_server.py`, Claude Code 용) · 원격 MCP(`POST /mcp` + OAuth 2.1, claude.ai 웹·모바일·Cowork 용). **읽기 전용 도구 8종** — 스킬 3종(`search_skills`/`get_skill`/`list_skills`) + v5.3 디지몬 진화 도감 5종(`digimon_search`/`digimon_species`/`digimon_route`/`digimon_dim`/`digimon_rank`, `scripts/library/digimon_tools.py` — 같은 맥 `~/discordbot` 서버 :9876 의 `/api/encyclo`·`/api/evo/route` 를 읽어 옴, 10분 캐시, 서버 다운이면 그 도구만 isError).
-- Notion 등록은 옵션(`config.json notion.register_on_collect`, 기본 **off**). 켤 때만 `docs/notion-migration.md`.
+- **Notion 연동은 2026-11-23 은퇴** — 등록·허브 동기화·노션 일괄 수정 스크립트는 `_archive/notion/`(import 안 됨). 고도화는 `skills/` 문서에서만 한다. notion.site 링크를 출처로 **읽는** 스크래핑은 그대로다. `.env` 의 NOTION_* 는 읽는 곳이 없다.
 
 설계 스펙은 `docs/superpowers/specs/` (`ls` 로 확인). 릴리스 이력은 `docs/CHANGELOG.md` 와 `git log --oneline`.
 
@@ -121,8 +121,6 @@ scripts/analyzer/gemini.py:analyze ── Claude Sonnet 5(claude -p) → Gemini 
 scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. 본문 속 `## 출처` 는 _strip_source_section 이 뗀다 (출처는 frontmatter sources 가 단일 진실)
   ├─ ~/.claude/skills/{slug}/SKILL.md   (글로벌 ECC)
   └─ ./skills/{slug}/SKILL.md            (mirror = 라이브러리 원본. 저장 즉시 검색·카탈로그·MCP 에 반영)
-  ↓ (config notion.register_on_collect=true 일 때만) notion_client/register.py
-  ↓ (등록 성공 시에만) scripts/sync_hub.py — best-effort
 ```
 
 ### LLM 폴백 — 분석과 채팅이 **반대 방향**이다
@@ -175,7 +173,6 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 
 각 파일은 docstring 이 있다(`md_generator.py:1-8` 이 v2.4 변경점을 자체 문서화하듯). 여기엔 파일을 열어도 안 보이는 제약만 둔다.
 
-- `scripts/notion_paging.py:query_all_pages()` — Notion DB 조회의 **유일한** 경로. `page_size` 단발 호출은 50건 넘으면 조용히 잘린다 (gotcha 23). 새 DB 스크립트는 예외 없이 이걸 쓴다.
 - `logs/{auth.json, oauth.json, chat_sessions.json, config.json}` — CLI 와 상주 서버가 같이 만지므로 **mtime 재로드 필수** (gotcha 41). 새 상태 파일을 만들면 같은 규약.
 - `analyzer/embedder.py` 의 캐시 `scripts/skills/embeddings.json` 은 dedup 과 라이브러리 의미검색이 **공용**이고 `CACHE_PATH` 가 저장소 실경로 하드코딩(주입점 없음).
 - `chat/tools.py:OP_COMMANDS` — 채팅이 실행할 수 있는 운영 명령 화이트리스트 3종(`restart_aiskillbox` · `reinstall_skills` · `gemini_quota_status`). 여기 없으면 못 돌린다.
@@ -190,7 +187,7 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 
 `.env.example` 은 첫 실행용 7개만 담는다 — `chmod 600 .env`. 코드가 읽는 env 전체(이름만, 기본값은 코드):
 
-- **키**: `GEMINI_API_KEY`(필수) · `NOTION_API_KEY`·`NOTION_DB_ID`·`NOTION_HUB_PAGE_ID`·`NOTION_ARCHIVE_DB_ID`(Notion 켤 때만) · `ANTHROPIC_API_KEY`(**있으면 채팅이 과금 API 를 1순위로 잡는다**) · `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`(Web Push) · `ADMIN_PIN`
+- **키**: `GEMINI_API_KEY`(필수) · `ANTHROPIC_API_KEY`(**있으면 채팅이 과금 API 를 1순위로 잡는다**) · `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`(Web Push) · `ADMIN_PIN`
 - **분석**: `ANALYZER_CLAUDE`(**config 를 덮어쓰고 빈 문자열도 off** — `.env` 에 빈 값으로 남겨두면 `claude_enabled=true` 가 안 먹는다) · `ANALYZER_CLAUDE_MODEL` · `GEMINI_FLASH_RPD`/`GEMINI_FLASH_LITE_RPD`/`GEMINI_QUOTA_SOFT` · `GEMINI_MAX_OUTPUT` · `GEMMA_MODEL`/`GEMMA_TIMEOUT`/`GEMMA_NUM_CTX`/`GEMMA_NUM_PREDICT`/`OLLAMA_URL` · `MEDIA_*` 3종
 - **스크랩**: `SCRAPER_MIN_TEXT_LEN`(500) · `JINA_*` 4종
 - **서버**: `AISKILLBOX_PORT`(5050) · `SKILL_INSTALL_DIR`(`~/.claude/skills` — 바꾸면 ECC 와 분리됨) · `FIX_CLAUDE_MODEL`/`FIX_CLAUDE_CONFIG_DIR` · `LOG_LEVEL`
@@ -200,7 +197,7 @@ scripts/skill_builder/md_generator.py ── frontmatter 6키 + 자유 본문. �
 
 ## Operational gotchas (실 운영 중 발견한 함정 — 지금도 지켜야 하는 규칙)
 
-Notion write 경로 전용 함정(#1·2·3·5·10~16)은 `docs/notion-migration.md` 로 옮겼다. 번호는 상호참조 때문에 유지한다.
+Notion write 경로 전용 함정(#1·2·3·5·10~16·23)은 연동 은퇴와 함께 `_archive/notion/docs/notion-migration.md` 로. 번호는 상호참조 때문에 유지한다.
 
 4. **Gemma 4 콜드 스타트** — `OLLAMA_KEEP_ALIVE=0` 이라 idle 시 unload. 첫 호출 60-90초(26B), 20-30초(e4b). 본문 정리는 e4b, 분류는 26B 도 OK.
 
@@ -224,7 +221,7 @@ Notion write 경로 전용 함정(#1·2·3·5·10~16)은 `docs/notion-migration.
 
 22. **Gemini 는 모든 endpoint 에서 URL `?key=` 금지** — `x-goog-api-key` 헤더로. 안 그러면 404 시 stderr 에 키 노출. 신규 호출 helper 를 만들 때마다.
 
-23. **Notion `page_size` 단발 호출은 조용히 잘린다** — 50건 넘으면 뒤가 통째로 빠진 채 "전수 완료" 라고 출력됐다(69건 중 19건, 백업조차 없었음). `notion_paging.query_all_pages()` 만 쓴다. 오류도 경고도 없어 눈으로는 절대 안 잡힌다.
+23. (Notion 전용 — `_archive/notion/` 로 이동)
 
 24. **노션 '비공개' 판별은 렌더된 DOM 실측으로** — HTML 마케팅 카피는 공개 페이지에도 있다. `[data-block-id]` 0개 **AND** '페이지 찾지 못함' 안내 문구일 때만. `skip_reason` 은 재시도 불가라 오판이 영구 차단이 된다.
 
@@ -232,7 +229,7 @@ Notion write 경로 전용 함정(#1·2·3·5·10~16)은 `docs/notion-migration.
 
 26. **trafilatura 는 Notion SPA 를 일부만 뜯을 수 있다** — 결과가 `MIN_GOOD_TEXT_LEN` 미만이면 trafilatura/bs4/`body.innerText` 셋 중 가장 긴 것.
 
-27. **LLM 이 개행을 리터럴 `\n` 로 뱉으면 본문이 한 줄이 된다** — `gemini._unescape_literal_newlines` 로 차단. **Notion rich_text 배열 한도는 100개** — 넘으면 그 블록이 아니라 요청 전체가 400.
+27. **LLM 이 개행을 리터럴 `\n` 로 뱉으면 본문이 한 줄이 된다** — `gemini._unescape_literal_newlines` 로 차단. 
 
 28. **슬러그가 같다는 이유만으로 합병하지 않는다** — `untitled-skill` 같은 무의미 슬러그로 무관한 콘텐츠가 빨려 들어갔다. `GENERIC_SLUGS` 영구 제외 + 같은 URL 재수집이 아니면 `_confirm_semantic_merge` 통과 요구. 의미 dedup 후보에서도 제외(뒤섞인 스킬은 아무 주제에나 가까운 자석).
 
@@ -305,10 +302,9 @@ Notion write 경로 전용 함정(#1·2·3·5·10~16)은 `docs/notion-migration.
 ## Related docs in this repo
 
 - `docs/CHANGELOG.md` — 릴리스 이력 (이 문서에서 분리). 최신은 `git log --oneline`
-- `docs/notion-migration.md` — Notion 마이그레이션 명령·스키마·함정 (기본 off, 켤 때만)
+- `_archive/notion/` — 은퇴한 Notion 연동 코드·문서 (README 에 되살리는 법)
 - `docs/superpowers/specs/` — 설계 스펙. v4.5 이후 기능은 스펙 → 계획 → 구현 순. `ls` 로 확인
 - `README.md` · `DEPLOY.md` — 사용자용 빠른 시작 · Cloudflare Tunnel + LaunchAgent 배포
-- `TEMPLATE.md` — v2.1 시절 Notion 페이지 템플릿. **현행 SKILL.md 구조와 무관**(단일 진실은 `analyzer/prompt.py:ALLOWED_HEADINGS`)
 - `lessons.md` — 2026-05-14 이후 갱신 없음. 함정은 위 gotchas
 
 ---
@@ -324,7 +320,6 @@ URL 하나를 던지거나 본문을 그대로 붙여넣으면:
 2. Claude Sonnet 5(`claude -p`) → Gemini → Gemma 4 폴백으로 핵심 AI 스킬 추출 + 활용도 등급 판정
 3. ECC 표준 `SKILL.md` 자동 생성
 4. 글로벌 `~/.claude/skills/{slug}/SKILL.md` + mirror 에 설치 → 라이브러리에 즉시 등재
-5. (옵션, 기본 off) Notion 등록 — `config.json notion.register_on_collect`
 
 **핵심 가치**: 좋은 콘텐츠 한 번 보고 끝나지 않는다. 스킬 형태로 자산화해서 모든 두근컴퍼니 에이전트가 영구 활용.
 

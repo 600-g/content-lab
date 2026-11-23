@@ -250,17 +250,12 @@ function renderJobCard(item) {
   if (item.status === 'running' || item.status === 'queued') {
     detail = `<span class="job-elapsed">${item.elapsed}초 경과</span>`;
   } else if (item.status === 'completed' && !r.skipped) {
-    const web = r.notion_web_url || '';
-    const app = web ? web.replace('https://', 'notion://') : '';
     const postUrl = r.post_url || (skill.name ? `/skill/${encodeURIComponent(skill.name)}` : '');
     const catalogLink = postUrl
       ? `<a class="job-link" href="${escapeHtml(postUrl)}">📖 읽기</a>` : '';
-    const notionLink = web
-      ? `<a class="job-link" data-app="${escapeHtml(app)}" data-web="${escapeHtml(web)}"
-            href="${escapeHtml(web)}" target="_blank" rel="noopener">📝 Notion</a>` : '';
     detail = `${title ? `<span class="job-title">${escapeHtml(title)}</span>` : ''}
               ${r.message_ko ? `<span class="job-note">${escapeHtml(r.message_ko)}</span>` : ''}
-              ${catalogLink}${notionLink}`;
+              ${catalogLink}`;
   } else if (item.status === 'completed' && r.skipped) {
     const fallbackNote = r.skip_kind === 'blocked' ? '수집할 수 없는 URL' : '이미 등록된 스킬';
     detail = `<span class="job-note">${escapeHtml(r.message_ko || fallbackNote)}</span>`;
@@ -513,7 +508,6 @@ async function loadHealth() {
       if (el) { el.textContent = ok ? '✅' : '❌'; el.className = 'dot ' + (ok ? 'ok' : 'bad'); }
     };
     set('health-gemini', d.gemini_configured);
-    set('health-notion', d.notion_configured);
     const jobsEl = document.getElementById('health-jobs');
     if (jobsEl) jobsEl.textContent = `${d.active_jobs || 0} / 대기 ${d.queued_jobs || 0}`;
     const recEl = document.getElementById('health-recent');
@@ -593,11 +587,6 @@ function _renderRecentItem(item) {
   const mergePill = item.source_count > 1
     ? `<span class="merge-pill">🔀 ${item.source_count}</span>` : '';
   const cat = item.category ? `${item.category} · ` : '';
-  const notionApp = item.notion_app_url || '';
-  const notionWeb = item.notion_web_url || '';
-  const notionLink = notionWeb
-    ? `<a class="notion notion-deeplink" data-app="${escapeHtml(notionApp)}" data-web="${escapeHtml(notionWeb)}" href="${escapeHtml(notionWeb)}" target="_blank" rel="noopener">📝 Notion</a>`
-    : '';
   const postUrl = item.post_url || (item.skill_name ? `/skill/${encodeURIComponent(item.skill_name)}` : '');
   const catalogLink = postUrl
     ? `<a href="${escapeHtml(postUrl)}">📖 읽기</a>` : '';
@@ -612,7 +601,7 @@ function _renderRecentItem(item) {
       ${mergePill}
     </div>
     <div class="meta">${escapeHtml(cat)}${escapeHtml(item.ts || '')}</div>
-    <div class="actions">${catalogLink}${notionLink}${originLink}</div>
+    <div class="actions">${catalogLink}${originLink}</div>
   </li>`;
 }
 

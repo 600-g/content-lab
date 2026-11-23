@@ -1,6 +1,6 @@
 """콘텐츠랩 v4.0 메인 진입점.
 
-URL → 스크랩 → Gemini 분석 → (중복 합병) → SKILL.md → 글로벌+mirror 설치 → Notion 등록
+URL → 스크랩 → Gemini 분석 → (중복 합병) → SKILL.md → 글로벌+mirror 설치 (Notion 등록은 2026-11-23 은퇴)
 
 모든 단계 실패는 **한글 사유 + 우회 안내** 형태로 결과 JSON에 포함.
 한 단계가 실패해도 다른 단계는 계속 시도 (부분 성공 허용).
@@ -32,7 +32,6 @@ from scripts.analyzer.claude_cli import call_claude_json
 from scripts.analyzer.merger import merge_with_existing
 from scripts.skill_builder import render_skill_md, install_skill, mirror_skill
 from scripts.skill_builder.installer import find_existing_by_url, find_global_by_slug, find_mirror_by_slug
-from scripts.notion_client import register_skill, check_duplicate, curate_after_register
 
 
 def setup_logging(level: str = "INFO") -> None:
@@ -218,7 +217,7 @@ def collect(
     *,
     text: str = "",
     title: str = "",
-    register_notion: bool = True,
+    register_notion: bool = False,  # 은퇴(2026-11-23) — 호환용으로만 받고 무시한다
     skip_duplicate: bool = False,
     note: str = "",
 ) -> dict:
@@ -590,75 +589,14 @@ def collect(
         summary["hint"] = summary["stages"]["install"]["hint"]
         return summary
 
-    # ── 5. Notion 등록 (실패해도 부분 성공으로 진행) ─────────────────
-    if register_notion:
-        # 새 URL 만으로 조회하면 합병(특히 의미 dedup) 시 기존 페이지를 못 찾아
-        # 같은 스킬의 Notion 페이지가 합병마다 하나씩 늘어남 (실사고: 6개 스킬 × 2~6페이지).
-        # 누적된 모든 출처 URL 로 조회 + 합병 케이스는 제목 완전 일치 2차 안전망.
-        dup_urls = list(analysis.raw.get("_merged_source_urls") or []) + [url]
-        existing_page = None
-        for u in dup_urls:
-            existing_page = check_duplicate(u)
-            if existing_page:
-                break
-        if not existing_page and analysis.raw.get("_is_merged"):
-            try:
-                from scripts.notion_client.register import find_by_title
-                existing_page = find_by_title(analysis.skill_title_ko)
-            except Exception as e:  # noqa: BLE001
-                log.warning("제목 기반 중복 체크 스킵: %s", e)
-        notion_res = register_skill(
-            analysis, url, scrape_res.source_type, skill_md,
-            existing_page_id=existing_page,
-        )
-        if notion_res.get("ok"):
-            summary["stages"]["notion"] = {
-                "stage": "Notion 등록", "ok": True,
-                "page_id": notion_res["page_id"],
-                "action": notion_res.get("action", ""),
-            }
-            page_id = notion_res["page_id"]
-            clean = page_id.replace("-", "")
-            summary["notion_web_url"] = f"https://www.notion.so/{clean}"
-
-            # 자동 큐레이션: 관련 스킬 relation 연결
-            try:
-                curated = curate_after_register(page_id, analysis)
-                if curated.get("related_linked"):
-                    summary["stages"]["curate"] = {
-                        "stage": "관련 스킬 연결", "ok": True,
-                        "linked": curated["related_linked"],
-                    }
-            except Exception as e:  # noqa: BLE001
-                log.warning("자동 큐레이션 실패: %s", e)
-        else:
-            summary["stages"]["notion"] = {
-                "stage": "Notion 등록", "ok": False,
-                "error_ko": notion_res.get("error_ko", "알 수 없는 오류"),
-                "code": notion_res.get("code", ""),
-                "hint": notion_res.get("hint", ""),
-            }
-    else:
-        summary["stages"]["notion"] = {"stage": "Notion 등록", "ok": True, "action": "건너뜀 (옵션)"}
-
     # ── 최종 판정 ───────────────────────────────────────────────────
-    notion_ok = summary["stages"]["notion"]["ok"]
-    if notion_ok:
-        summary["ok"] = True
-        summary["message_ko"] = (
-            f"✅ 완료 — {analysis.skill_name} ({analysis.grade}/{analysis.category})"
-            + (" 🔀 합병됨" if analysis.raw.get("_is_merged") else "")
-        )
-    else:
-        # 부분 성공 — SKILL.md는 저장됐지만 Notion만 실패
-        summary["ok"] = True  # 사용자가 결과 확인하려면 ok:True 줘야 UI가 정상 표시
-        summary["partial_ok"] = True
-        summary["message_ko"] = (
-            f"⚠️ 부분 성공 — 로컬 스킬은 저장됨 ({analysis.skill_name}). "
-            f"Notion만 실패: {summary['stages']['notion'].get('error_ko','')}"
-        )
-        summary["error_ko"] = summary["stages"]["notion"].get("error_ko", "")
-        summary["hint"] = summary["stages"]["notion"].get("hint", "")
+    # 2026-11-23: Notion 연동 은퇴 — SKILL.md(skills/) 가 유일한 원본이고 등록 단계는 없다.
+    # 옛 코드는 _archive/notion/ 에 있다.
+    summary["ok"] = True
+    summary["message_ko"] = (
+        f"✅ 완료 — {analysis.skill_name} ({analysis.grade}/{analysis.category})"
+        + (" 🔀 합병됨" if analysis.raw.get("_is_merged") else "")
+    )
 
     summary["skill"] = {
         "name": analysis.skill_name,
@@ -672,19 +610,6 @@ def collect(
     # 스킬 라이브러리 — mirror 에 저장된 순간부터 게시판/검색/MCP 에 잡힌다.
     summary["post_url"] = f"/skill/{analysis.skill_name}"          # 사람이 읽는 게시글
     summary["catalog_url"] = f"/catalog#{analysis.skill_name}"     # 구버전 링크 호환
-
-    # Hub 상단 카테고리별 목록 자동 동기화 (best-effort, 실패해도 잡은 성공 처리)
-    if register_notion and notion_ok:
-        try:
-            from scripts import sync_hub
-            hub_res = sync_hub.sync(limit_per_column=20, dry_run=False)
-            summary["stages"]["hub_sync"] = {
-                "stage": "Hub 카테고리 갱신", "ok": bool(hub_res.get("ok")),
-                "total_rows": hub_res.get("total_rows"),
-            }
-        except Exception as e:  # noqa: BLE001
-            log.warning("Hub 동기화 실패 (등록 자체는 성공): %s", e)
-            summary["stages"]["hub_sync"] = {"stage": "Hub 카테고리 갱신", "ok": False, "error": str(e)}
 
     return summary
 
@@ -713,9 +638,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--text", default="", help="본문을 직접 전달 (스크랩 생략). '-' 이면 stdin")
     parser.add_argument("--text-file", default="", help="본문이 담긴 파일 경로 (스크랩 생략)")
     parser.add_argument("--title", default="", help="텍스트 입력 시 제목 지정 (없으면 본문에서 추출)")
-    notion_grp = parser.add_mutually_exclusive_group()
-    notion_grp.add_argument("--notion", action="store_true", help="Notion 등록 강제 (config 무관)")
-    notion_grp.add_argument("--no-notion", action="store_true", help="Notion 등록 생략 (config 무관)")
+    # Notion 연동 은퇴(2026-11-23) — 옛 스크립트·습관 호환용으로 받기만 하고 아무 일도 안 한다
+    parser.add_argument("--notion", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--no-notion", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--benchmark", action="store_true",
                         help="벤치마킹 모드 — URL 의 결과물을 어떤 도구·기법으로 만들었는지 분석해 재현 스킬로 (--note 필수)")
     parser.add_argument("--note", default="",
@@ -726,17 +651,6 @@ def main(argv: list[str] | None = None) -> int:
     _check_benchmark_args(parser, args)
 
     setup_logging(args.log_level)
-    # v4.5: 기본값은 config.json notion.register_on_collect (기본 False — SKILL.md 가 유일한 원본)
-    if args.notion:
-        register_notion = True
-    elif args.no_notion:
-        register_notion = False
-    else:
-        try:
-            from scripts import config_store
-            register_notion = bool(config_store.get("notion.register_on_collect", False))
-        except Exception:  # noqa: BLE001
-            register_notion = False
     text = args.text
     if args.text_file:
         text = Path(args.text_file).read_text(encoding="utf-8", errors="replace")
@@ -749,7 +663,6 @@ def main(argv: list[str] | None = None) -> int:
         args.url,
         text=text,
         title=args.title,
-        register_notion=register_notion,
         skip_duplicate=args.skip_duplicate,
         note=args.note,
     )

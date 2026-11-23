@@ -16,14 +16,6 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
 <link rel="stylesheet" href="/static/style.css?v={{ build_id }}">
-{% if notion.db_app %}
-<meta name="notion-db-app" content="{{ notion.db_app }}">
-<meta name="notion-db-web" content="{{ notion.db_web }}">
-{% endif %}
-{% if notion.hub_app %}
-<meta name="notion-hub-app" content="{{ notion.hub_app }}">
-<meta name="notion-hub-web" content="{{ notion.hub_web }}">
-{% endif %}
 </head>
 <body>
 <!-- iOS 26~27 홈 화면 앱은 상태바 아래에 시스템 블러를 그린다(theme-color·status-bar-style 로는 못 막음).
@@ -42,13 +34,6 @@
        title="스킬 도서관 — 수집한 스킬 게시판">
       <span>📚</span><span class="chip-label">도서관</span>
     </a>
-    {% if notion_enabled and notion.db_web %}
-    <a id="db-chip" class="chip" href="{{ notion.db_web }}"
-       data-app="{{ notion.db_app }}" data-web="{{ notion.db_web }}"
-       target="_blank" rel="noopener" title="두근 스킬 DB (Notion)">
-      <span>📝</span><span class="chip-label">DB</span>
-    </a>
-    {% endif %}
     <a id="connect-chip" class="chip" href="/connect" title="내 코드로 Claude 에 MCP 연동">
       <span>🔌</span><span class="chip-label">MCP</span>
     </a>
@@ -215,45 +200,10 @@
       </div>
     </section>
 
-    {% if notion_enabled and (notion.db_app or notion.hub_app) %}
-    <section class="drawer-section">
-      <h4>통합 Notion 페이지</h4>
-      <div class="link-grid">
-        {% if notion.db_app %}
-        <a class="link-card notion-deeplink"
-           data-app="{{ notion.db_app }}" data-web="{{ notion.db_web }}"
-           href="{{ notion.db_web }}" target="_blank" rel="noopener">
-          <span class="link-icon">📚</span>
-          <span class="link-text">
-            <b>스킬 마스터 DB</b>
-            <small>모든 수집 스킬 한눈에</small>
-          </span>
-          <span class="link-chev">→</span>
-        </a>
-        {% endif %}
-        {% if notion.hub_app %}
-        <a class="link-card notion-deeplink"
-           data-app="{{ notion.hub_app }}" data-web="{{ notion.hub_web }}"
-           href="{{ notion.hub_web }}" target="_blank" rel="noopener">
-          <span class="link-icon">🏠</span>
-          <span class="link-text">
-            <b>AI 스킬 수집소</b>
-            <small>카테고리별 허브</small>
-          </span>
-          <span class="link-chev">→</span>
-        </a>
-        {% endif %}
-      </div>
-    </section>
-    {% endif %}
-
     <section class="drawer-section">
       <h4>시스템 상태</h4>
       <div class="health-grid">
         <div class="health-row"><span>Gemini API</span><span id="health-gemini" class="dot">⏳</span></div>
-        {% if notion_enabled %}
-        <div class="health-row"><span>Notion API</span><span id="health-notion" class="dot">⏳</span></div>
-        {% endif %}
         <div class="health-row"><span>라이브러리 인덱스</span><span id="health-library" class="muted">-</span></div>
         <div class="health-row"><span>잡 (처리/대기)</span><span id="health-jobs" class="muted">-</span></div>
         <div class="health-row"><span>알림 구독</span><span id="health-push" class="muted">-</span></div>
@@ -265,7 +215,6 @@
     <section class="drawer-section">
       <h4>도움말</h4>
       <ul class="link-list">
-        <li><a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">Notion 인티그레이션 발급 →</a></li>
         <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini API 키 발급 →</a></li>
         <li><a href="/healthz" target="_blank" rel="noopener">/healthz (raw JSON)</a></li>
       </ul>

@@ -16,12 +16,6 @@ ENV_FILE = PROJECT_ROOT / ".env"
 SETTINGS_SCHEMA: list[dict] = [
     {"key": "GEMINI_API_KEY", "label": "Gemini API 키", "kind": "secret",
      "hint": "aistudio.google.com/apikey — 무료 발급"},
-    {"key": "NOTION_API_KEY", "label": "Notion API 키", "kind": "secret",
-     "hint": "notion.so/my-integrations — DB 페이지에 Connection 추가 필수"},
-    {"key": "NOTION_DB_ID", "label": "Notion 스킬 DB ID", "kind": "id",
-     "hint": "🧠 AI 스킬 마스터 DB"},
-    {"key": "NOTION_HUB_PAGE_ID", "label": "Notion 허브 페이지 ID", "kind": "id",
-     "hint": "📒 AI 스킬 수집소"},
     {"key": "GEMMA_MODEL", "label": "Gemma 폴백 모델", "kind": "text",
      "hint": "예: gemma4:e4b · exaone3.5:7.8b"},
     {"key": "GEMMA_TIMEOUT", "label": "Gemma 타임아웃(초)", "kind": "text",
