@@ -2,6 +2,7 @@
 name: debt-repayment-prompts-for-chatgpt
 description: 이 스킬은 **ChatGPT를 활용하여 개인의 부채 현황을 분석하고, 구체적인 상환 계획을 수립하며, 지출을 최적화하고, 이자를 절감하는 7가지 프롬프트를 제공**하는 스킬입니다.
 origin: content-lab
+created: 2026-06-12
 grade: S
 difficulty: 초급
 category: 프롬프트

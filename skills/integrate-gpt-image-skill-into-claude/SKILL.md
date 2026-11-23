@@ -2,9 +2,10 @@
 name: integrate-gpt-image-skill-into-claude
 description: 직접 이미지를 못 그리는 **Claude** 에 GitHub 서드파티 **`gpt-image`** 스킬을 설치해 `/gpt-image` 명령 한 줄로 **ChatGPT(Codex)** 이미지 생성을 불러 쓰는 법 — API 키 없이 ChatGPT 유료 구독 사용량으로 썸네일·삽화·발표 자료 이미지를 만든다.
 origin: content-lab
+created: 2026-09-14
 grade: A
 difficulty: 중급
-category: 콘텐츠
+category: 디자인
 ai_tools: ["Claude", "Claude Code", "GPT", "Codex"]
 sources:
   - https://www.instagram.com/reel/Dc01G4vJP_5/?igsi=ZTd4dW5lamZyaGU3

@@ -1,11 +1,12 @@
 ---
 name: claude-code-unlimited-free
-description: Claude Code 한도 안에서 더 오래·싸게 쓰는 통합 가이드. **/compact·CLAUDE.md·서브에이전트·autocompact** 로 토큰을 최대 73% 줄이고, **Headroom** 으로 요청을 압축하고, 한도가 차면 **OmniRoute·FreeLLMAPI** 무료 모델 라우터로 환승하며, **Claude-mem** 으로 세션 맥락을 잇는다.
+description: Claude Code·AI 한도 안에서 더 오래·싸게 쓰는 통합 가이드. **/compact·CLAUDE.md·서브에이전트·autocompact**·**caveman** 으로 토큰을 줄이고, **Headroom** 으로 요청을 압축하고, 한도가 차면 **OmniRoute·FreeLLMAPI** 무료 모델 라우터로 환승하며, **Claude-mem·Grill Me+Handoff** 로 세션 맥락을 잇고, **Cua Driver·Vane** 으로 반복 입력·검색을 맡긴다 — 대부분 **Claude Code / ChatGPT Work 에 주소를 주고 설치를 위임**할 수 있다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 중급
 category: 개발
-ai_tools: ["Claude", "Claude Code", "Codex", "Gemini"]
+ai_tools: ["Claude", "Claude Code", "Codex", "Gemini", "GPT"]
 sources:
   - https://fieldby.notion.site/3-3c7d730b395381c7b605cc88ea8b152c?pvs=149
   - https://yeongseon.kr/archive/3bfd86104de2802cbe10d6ca4aee512f.html?fbclid=PAVERFWAUDr_VwZG9mAmZkaWQWUNnqK4_WfI9gCsn3Z63HcTEKOu2EoWV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0umc4DTXWajmYL-XeAYxIqLLiuq9aOqsLlp0RYN5F2T_M5lzkcR1nBfebKF_aem_H_7ffADoSghuOtZdWg4ixQ
@@ -14,6 +15,7 @@ sources:
   - https://abounding-helmet-0e4.notion.site/50-300-36373c7b15ad81ccac8ded33f43886d5
   - https://wandering-mile-86e.notion.site/FreeLLMAPI-3e398dec8eed814d8e9cd2e698076403?pvs=149
   - https://github.com/diegosouzapw/OmniRoute?fbclid=PAVERFWAT5qhtwZG9mAmZkaWQWUNHYLf1kPOw6dg1dr2eXutgZpVf0EGV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABpygtIkWa1Avaq69_5wlE1kjoNdCyM4eJF9X0fDeS85ErLCZYU7Ab_BQEtVAR_aem_pghrJzxBaJS4VedSgGP73g
+  - https://moodmode.ai/column/free-ai-tools-5-more-usage?fbclid=PAVERFWAVbZilleHRuA2FlbQIxMABwZG9mAmZkaWQWURxcACisEo4OZjA9PfYjy2ttizG-K3NydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp74Qyn_n3p28rI8aaDILuGGqnpFF_iL4ngwiEcU-PuzMyQHyHC6aAVd31VD3_aem_oeW77sU3muCUYU3OvAQdxA
 originals:
   - claude-code-unlimited-free | 클로드코드 한도 돌파하기 | https://fieldby.notion.site/3-3c7d730b395381c7b605cc88ea8b152c?pvs=149
   - claude-code-token-saving | Claude Code 토큰 절약 치트시트 | https://waiting-drug-536.notion.site/73-34bd86104de28031b19ff79353c17b83
@@ -22,24 +24,29 @@ originals:
   - omniroute-ai-gateway | AI 모델을 통합 관리하는 무료 게이트웨이 | https://github.com/diegosouzapw/OmniRoute?fbclid=PAVERFWAT5qhtwZG9mAmZkaWQWUNHYLf1kPOw6dg1dr2eXutgZpVf0EGV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABpygtIkWa1Avaq69_5wlE1kjoNdCyM4eJF9X0fDeS85ErLCZYU7Ab_BQEtVAR_aem_pghrJzxBaJS4VedSgGP73g
   - claude-code-headroom | Claude Code 토큰 비용 절감 | https://abounding-helmet-0e4.notion.site/Claude-Code-Headroom-38d73c7b15ad813190abf555ad0bf667?pvs=149
   - claude-token-reduction | 클로드 토큰 20분의 1로 줄이기 | https://yeongseon.kr/archive/3bfd86104de2802cbe10d6ca4aee512f.html?fbclid=PAVERFWAUDr_VwZG9mAmZkaWQWUNnqK4_WfI9gCsn3Z63HcTEKOu2EoWV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0umc4DTXWajmYL-XeAYxIqLLiuq9aOqsLlp0RYN5F2T_M5lzkcR1nBfebKF_aem_H_7ffADoSghuOtZdWg4ixQ
+  - free-ai-tool-stretching-5-pack | 무료 AI 툴로 한도 늘려쓰기 | https://moodmode.ai/column/free-ai-tools-5-more-usage?fbclid=PAVERFWAVbZilleHRuA2FlbQIxMABwZG9mAmZkaWQWURxcACisEo4OZjA9PfYjy2ttizG-K3NydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp74Qyn_n3p28rI8aaDILuGGqnpFF_iL4ngwiEcU-PuzMyQHyHC6aAVd31VD3_aem_oeW77sU3muCUYU3OvAQdxA
 ---
 
 # 클로드 코드 한도 늘려 쓰기
 
-💡 Claude Code 사용 한도를 아끼는 길은 네 가지입니다 — **습관·설정으로 덜 쓰기**, **Headroom 으로 요청 압축**, 한도가 차면 **OmniRoute·FreeLLMAPI 로 무료 모델 환승**, **Claude-mem·Task Observer 로 맥락과 피드백 유지**. 상황에 맞는 것부터 골라 적용하세요.
+💡 Claude Code·AI 사용 한도를 아끼는 길은 다섯 가지입니다 — **습관·설정·caveman 으로 덜 쓰기**, **Headroom 으로 요청 압축**, 한도가 차면 **OmniRoute·FreeLLMAPI 로 무료 모델 환승**, **Claude-mem·Task Observer·Grill Me+Handoff 로 맥락과 피드백 유지**, **Cua Driver·Vane 으로 반복 입력·검색 맡기기**. 설치 명령이 낯설면 공식 주소를 Claude Code 탭·ChatGPT Work 에 붙여넣고 "설치해줘" 로 위임하면 됩니다.
 
 ## 이게 뭔가요?
 
-클로드 코드(Claude Code)는 터미널에서 AI에게 코딩을 시키는 유료 도구이며, 사용량에 따라 한도(rate limit)와 비용이 발생합니다. 쓰다 보면 「사용량 한도에 도달했습니다」 창을 만나거나 더 비싼 요금제를 끊어야 하는 순간이 옵니다. 이 가이드는 그 제약을 네 겹으로 완화합니다.
+클로드 코드(Claude Code)는 터미널에서 AI에게 코딩을 시키는 유료 도구이며, 사용량에 따라 한도(rate limit)와 비용이 발생합니다. 쓰다 보면 「사용량 한도에 도달했습니다」 창을 만나거나 더 비싼 요금제를 끊어야 하는 순간이 옵니다. AI 이용량이 다 찼을 때 바로 결제를 늘리는 대신, 남은 무료 이용량을 이어 쓰고 답변 토큰을 아끼고 반복 입력을 AI에게 맡기면 같은 돈으로 더 많은 작업을 할 수 있습니다. 이 가이드는 그 제약을 다섯 겹으로 완화합니다.
 
 | 층 | 무엇을 하나 | 도구·방법 | 비용 |
 |---|---|---|---|
-| ① 덜 쓰기 | 명령어 습관·룰북·위임·자동 압축 임계값·작업 분할로 소모 자체를 줄임 | `/usage` `/compact` `/clear`, CLAUDE.md, 서브에이전트, autocompact, Skill 분할 | 무료 (설정만) |
+| ① 덜 쓰기 | 명령어 습관·룰북·위임·자동 압축 임계값·작업 분할로 소모 자체를 줄이고, 답변의 군더더기 말을 줄임 | `/usage` `/compact` `/clear`, CLAUDE.md, 서브에이전트, autocompact, Skill 분할, **caveman** | 무료 (설정만 / 무료 오픈소스) |
 | ② 압축해서 보내기 | 로그·에러·코드·RAG Chunk 를 LLM에 보내기 전에 압축 | **Headroom** (Context Compression Layer) | 무료 오픈소스 |
 | ③ 다른 모델로 환승 | 한도가 차면 요청을 다른 회사의 무료 모델로 넘김 | **OmniRoute** (중계소·게이트웨이), **FreeLLMAPI** (무료 티어 모음 라우터) | 무료 오픈소스 |
-| ④ 맥락·피드백 유지 | 세션이 바뀌어도 이전 작업을 기억하고, 반복 지적을 규칙으로 학습 | **Claude-mem**, **Task Observer** | 무료 오픈소스 |
+| ④ 맥락·피드백 유지 | 세션이 바뀌어도 이전 작업을 기억하고, 반복 지적을 규칙으로 학습하고, 막막할 때 AI가 먼저 질문해 정리한 뒤 다음 대화로 넘김 | **Claude-mem**, **Task Observer**, **Grill Me + Handoff** | 무료 오픈소스 |
+| ⑤ 반복 작업·검색 맡기기 | AI가 화면·마우스·키보드를 직접 조작해 반복 입력을 대신하고, 구독 없이 출처 붙은 검색 AI를 씀 | **Cua Driver**, **Vane**(옛 Perplexica) | 무료 오픈소스 (Vane 은 Docker 필요) |
 
-💰 **유료 필요**: Claude Code 자체는 유료 서비스입니다. 나머지 도구는 모두 무료 오픈소스입니다.
+💰 **유료 필요**: Claude Code 자체는 유료 서비스이고, 연결하는 AI 자체의 구독료·사용료(예: Claude Max, OpenAI API)는 별도입니다 (OmniRoute, caveman, Vane 등은 AI를 중계·절약해줄 뿐 AI 자체를 대체하지 않음).
+✅ **무료**: 나머지 도구는 설치·실행 모두 무료 오픈소스입니다. Vane은 Ollama 로컬 모델을 연결하면 완전 무료로 검색 AI 구성이 가능합니다.
+
+**설치를 AI에게 위임하기**: OmniRoute·Cua Driver·caveman·Vane·Grill Me+Handoff 는 설치 명령어를 직접 치지 않고, **클로드 Code 탭이나 ChatGPT Work 데스크탑 앱**에 공식 주소를 붙여넣고 "설치해줘"라고 말하는 것만으로 적용할 수 있습니다. 아래 방법별 절에 위임용 주소와 말을, 「한 번에 5개 전부 맡기기」 절에 통째로 맡기는 프롬프트를 두었습니다.
 
 이 가이드는 클로드 코드 **CLI(터미널)** 버전을 기준으로 하며, 데스크톱 앱은 일부 기능(특히 Headroom)이 지원되지 않을 수 있습니다. 처음 사용한다면 claude.ai/code 에서 시작할 수 있습니다.
 
@@ -118,6 +125,12 @@ FreeLLMAPI 를 쓰기 전에 알아 둘 것 세 가지:
 
 - **Claude-mem**: 이전 세션 작업 내용을 기억해 새 세션에서도 맥락을 유지시켜 줍니다. 무료 모델 환승 중에도 동일하게 작동합니다.
 - **Task Observer**: 사용자가 Claude 결과물을 수정할 때마다 그 변경을 규칙으로 저장해, 같은 피드백을 반복하지 않게 해 줍니다.
+- **Grill Me + Handoff**: 뭘 시킬지 막막할 때 **Grill Me**를 부르면 AI가 질문을 계속 던지며 목적과 조건을 정리해줍니다. 대화가 길어지면 **Handoff**로 지금까지 내용을 정리해 새 대화에 넘겨, 같은 설명을 다시 할 필요가 없습니다.
+
+### ⑤ 반복 작업·검색 맡기기 — Cua Driver 와 Vane
+
+- **Cua Driver**: AI가 화면을 읽고 **마우스와 키보드를 직접 움직여** 시트 채우기, 같은 내용 여러 앱에 입력하기 같은 반복 작업을 대신합니다. 내 마우스를 뺏지 않고 뒤에서 조작합니다.
+- **Vane(옛 Perplexica)**: 질문하면 웹·논문·특정 사이트처럼 **검색 범위를 골라 조사**하고, **출처가 붙은 답**을 줍니다. 내 컴퓨터의 무료 AI를 연결하면 따로 구독하지 않고 쓸 수 있습니다.
 
 ## 따라하기
 
@@ -132,8 +145,13 @@ FreeLLMAPI 를 쓰기 전에 알아 둘 것 세 가지:
 | Claude Code 외에 Codex·Cursor·Aider 등도 한 엔드포인트로 쓰고 싶다 | 방법 3. OmniRoute | 350개+ 공급자, `omniroute run <도구>` 와 `/v1` 엔드포인트 |
 | 며칠짜리 프로젝트에서 세션을 자주 새로 연다 | 방법 5. Claude-mem | 새 세션에 이전 작업 요약이 자동 표시 |
 | 같은 수정 지시를 매번 반복한다 | 방법 5. Task Observer | 수정 패턴을 규칙으로 학습 |
+| AI 답변이 장황해 한도가 빨리 찬다 | 방법 6. caveman | 인사·반복 설명을 줄여 같은 한도로 더 오래 (주소 주고 "설치해줘") |
+| 시트 채우기·여러 앱에 같은 내용 입력 같은 반복 작업이 많다 | 방법 7. Cua Driver | AI가 화면·마우스·키보드를 직접 조작 (맥은 손쉬운 사용·화면 기록 권한 필요) |
+| 출처 붙은 검색 AI를 구독 없이 쓰고 싶다 | 방법 8. Vane | 검색 범위를 골라 조사, Ollama 로컬 모델이면 완전 무료 (Docker 필요) |
+| 뭘 시킬지 막막하거나, 긴 대화를 새 대화로 넘기고 싶다 | 방법 9. Grill Me + Handoff | `/grill-me` 로 질문받아 정리, `/handoff` 로 다음 대화에 인계 |
+| 터미널 명령을 직접 치기 싫다 | 각 방법의 「AI에게 위임」 + 「한 번에 5개 전부 맡기기」 | 클로드 Code 탭·ChatGPT Work 에 주소를 붙여넣으면 AI가 질문→설치→동작 확인까지 진행 |
 
-> 조합 원칙: 방법 1·5는 무엇과도 함께 쓸 수 있습니다. 방법 2(압축)와 방법 3·4(환승)는 모두 클로드 앞단에 끼어드는 도구이므로 **한 번에 하나만** 앞단에 두는 것이 좋습니다. 방법 3과 4도 둘 다 라우터이므로 하나를 고르세요.
+> 조합 원칙: 방법 1·5·6~9는 무엇과도 함께 쓸 수 있습니다. 방법 2(압축)와 방법 3·4(환승)는 모두 클로드 앞단에 끼어드는 도구이므로 **한 번에 하나만** 앞단에 두는 것이 좋습니다. 방법 3과 4도 둘 다 라우터이므로 하나를 고르세요.
 
 ### 0. 준비물 확인
 
@@ -310,6 +328,19 @@ cp ~/.claude.json ~/.claude.backup.json
 
 ### 방법 3. OmniRoute — 무료 모델 환승 게이트웨이
 
+무료 이용량이 있는 여러 AI를 한 곳에 연결해, 한 AI의 한도가 끝나면 **다음 AI로 자동 전환**해 작업이 끊기지 않게 합니다. 직접 설치(아래 1~7단계)와 AI에게 위임하는 방법 두 가지가 있습니다.
+
+#### AI에게 설치 위임하기
+
+1. 클로드 Code 탭이나 ChatGPT Work에 아래 주소를 붙여넣고 "설치하고 실행해줘"라고 말합니다.
+```
+https://github.com/cheaper-inference/OmniRoute
+```
+2. 설치가 끝나면 열리는 관리 화면(내 컴퓨터 주소)에서 쓸 AI 계정을 연결합니다.
+3. 쓰던 도구의 AI 연결 주소를 OmniRoute로 바꿔 달라고 AI에게 부탁합니다.
+
+#### 직접 설치하기
+
 1. **설치** — npm을 사용하여 전역으로 설치합니다.
    ```bash
    npm install -g omniroute
@@ -468,6 +499,63 @@ cp ~/.claude.json ~/.claude.backup.json
 
 2. **사용** — 사용자가 Claude 결과물을 수정할 때마다 그 변경 사항을 기록하고 규칙으로 저장해, 향후 유사한 상황에서 AI가 처음부터 더 나은 결과를 생성하도록 돕습니다. `references` 폴더를 삭제하면 성능이 저하될 수 있으니 유지해야 합니다. 패턴을 학습하는 데 시간이 걸려 초기에는 효과가 작게 느껴질 수 있습니다.
 
+### 방법 6. caveman — 같은 한도로 더 오래
+
+AI가 답할 때 쓰는 군더더기 말(인사, 반복 설명)을 줄여 **토큰을 아껴줍니다**. 아낀 만큼 같은 한도 안에서 다음 작업을 더 할 수 있습니다. (OmniRoute 의 토큰 압축 기술 「RTK + Caveman」 에도 같은 이름이 쓰입니다.)
+
+1. 클로드 Code 탭이나 ChatGPT Work에 아래 주소를 붙여넣고 "설치해줘"라고 말합니다.
+```
+https://github.com/JuliusBrussee/caveman
+```
+2. 설치 뒤에는 평소처럼 쓰면 됩니다. 답이 짧아진 걸 바로 느낄 수 있습니다.
+
+### 방법 7. Cua Driver — AI가 화면·마우스를 직접 조작
+
+AI가 화면을 읽고 마우스와 키보드를 직접 움직여 반복 입력을 대신합니다. 내 마우스를 뺏지 않고 뒤에서 조작합니다.
+
+1. AI에게 아래 주소를 주고 "이 안내대로 Cua Driver 설치하고 너한테 연결해줘"라고 말합니다.
+```
+https://cua.ai/docs/cua-driver/quickstart
+```
+2. 맥이면 설정에서 **손쉬운 사용·화면 기록** 권한을 켭니다 (비밀번호는 직접 입력).
+3. 예시로 "Cua Driver로 Numbers 열고 이번 주 할 일 표 만들어줘"처럼 시켜봅니다.
+
+### 방법 8. Vane(옛 Perplexica) — 무료 검색 AI
+
+검색 범위(웹·논문·특정 사이트)를 골라 조사하고 출처가 붙은 답을 줍니다.
+
+1. AI에게 아래 주소를 주고 "Docker로 설치해줘"라고 말합니다. Docker 데스크탑 앱이 필요합니다 (없으면 AI가 먼저 안내해줍니다).
+```
+https://github.com/ItzCrazyKns/Vane
+```
+2. 브라우저에서 아래 주소를 열고, 처음 화면에서 쓸 AI를 고릅니다.
+```
+localhost:3000
+```
+
+### 방법 9. Grill Me + Handoff — AI가 먼저 질문하고, 다음 대화로 넘기기
+
+1. 클로드 Code 탭이나 ChatGPT Work에 아래 주소를 붙여넣고 "grill-me와 handoff 스킬 설치해줘"라고 말합니다.
+```
+https://github.com/mattpocock/skills
+```
+2. 쓸 때는 입력창에 `/grill-me`를 치고 하려는 일을 적습니다. 대화를 넘길 때는 `/handoff`를 입력합니다.
+
+### 한 번에 5개 전부 맡기기
+
+아래 프롬프트를 이 페이지 주소와 함께 클로드 Code 탭이나 ChatGPT Work에 그대로 붙여넣으면, AI가 질문→설치→비용 분리 안내→동작 확인까지 전부 진행합니다. (OmniRoute·Cua Driver·caveman·Vane·Grill Me+Handoff 5개 대상)
+
+```
+이 가이드를 읽고, 먼저 내가 쓰는 AI·요금제·컴퓨터를 물어봐줘. 어디서 한도에 걸리거나 일이 막히는지 질문한 다음, 5개 중 나한테 필요한 것만 골라 추천해줘.
+공식 주소의 설치 안내를 직접 읽고 그대로 설치해줘. 무료로 되는 부분과 따로 돈이 드는 부분(연결한 AI 구독료·사용료 등)을 나눠서 알려줘.
+- OmniRoute: https://github.com/cheaper-inference/OmniRoute
+- Cua Driver: https://cua.ai/docs/cua-driver/quickstart
+- caveman: https://github.com/JuliusBrussee/caveman
+- Vane: https://github.com/ItzCrazyKns/Vane
+- Grill Me + Handoff: https://github.com/mattpocock/skills
+가입·로그인·API 키 입력·결제가 필요하면 하기 전에 꼭 먼저 물어봐줘. 설치가 끝나면 간단한 작업으로 잘 되는지 확인해주고, 막히면 내가 할 일을 하나만 알려줘.
+```
+
 ### 전체 설치 확인
 
 ```bash
@@ -481,6 +569,8 @@ headroom doctor
 | Headroom | `headroom doctor` 에 체크 표시 |
 | Claude-mem | 클로드 코드 내에서 `/plugin` 입력 시 목록에 `claude-mem` 이 보임 |
 | FreeLLMAPI | Models 탭 「Monthly token budget」 띠가 여러 색으로 차 있고, Analytics 탭에 요청 줄이 생김 |
+| Vane | 브라우저에서 `localhost:3000` 이 열리고 첫 화면에서 AI 선택 가능 |
+| Grill Me + Handoff | 입력창에서 `/grill-me`, `/handoff` 가 동작 |
 | 5축 설정 | `/usage` 로 세션/주간 잔량 확인, `~/.claude/settings.json` 에 `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` 존재 |
 
 ### 트러블슈팅
@@ -496,6 +586,8 @@ headroom doctor
 | FreeLLMAPI 답이 안 오거나 느림 | Models 탭 「Router pressure」 에서 최근 30분 막힌 모델·쉬는 모델 확인, 키를 더 넣거나 순서 조정 |
 | 모델이 바뀌자 처음부터 다시 물음 | `.env` 에 `FREELLMAPI_CONTEXT_HANDOFF=on_model_switch` 추가 후 라우터 재시작 |
 | Claude-mem 요약이 안 뜸 | 클로드 코드를 완전히 종료 후 재시작 |
+| Vane 설치가 안 됨 | Docker 데스크탑 앱이 먼저 설치되어 있는지 확인 |
+| Cua Driver 가 화면을 못 움직임 (맥) | 설정에서 손쉬운 사용·화면 기록 권한이 켜져 있는지 확인 |
 | 설정이 꼬였음 | 0단계에서 만든 `settings.backup.json` / `.claude.backup.json` 으로 되돌리기 (FreeLLMAPI `setup-claude` 는 날짜가 붙은 백업도 따로 남김) |
 
 ## 활용 예시
@@ -512,6 +604,9 @@ headroom doctor
 - **AI 챗봇 연동**: 기존에 쓰던 OpenAI API 호환 챗봇 클라이언트(예: LiteLLM)를 OmniRoute 로컬 엔드포인트(`http://localhost:20128/v1`)로 지시해 무료 또는 저비용 모델로 챗봇을 운영합니다.
 - **빠른 프로토타이핑**: 새 AI 기능을 개발할 때 OmniRoute로 여러 최신 모델을 빠르게 테스트·비교합니다. `auto` 모델 ID는 최적의 모델을 찾아 주므로 모델 선택 시간을 줄여 줍니다.
 - **장시간 프로젝트 맥락 유지**: 며칠에 걸친 프로젝트에서 세션을 다시 열 때마다 Claude-mem이 이전 작업을 요약해 보여줘 "어제 하던 작업 이어서 해줘" 같은 요청도 맥락을 이해하고 처리합니다.
+- **Claude Max 한도가 자주 걸릴 때**: OmniRoute 설치 후 Gemini·GPT 무료 계정을 함께 연결 → 한 AI 한도가 끝나면 자동으로 다음 AI로 넘어가 작업이 안 끊깁니다.
+- **매주 반복되는 엑셀/Numbers 표 채우기**: "Cua Driver로 이번 주 할 일 표 만들어줘"라고 시키면 AI가 직접 마우스·키보드로 입력해 수작업 시간을 절약합니다.
+- **막연한 아이디어 정리**: `/grill-me`에 "다음 달 콘텐츠 기획" 입력 → AI가 목표·톤·분량을 질문으로 좁혀줌 → 대화가 길어지면 `/handoff`로 다음 세션에 그대로 이어갑니다.
 - **반복 수정 코드 생성**: 개발자가 특정 스타일이나 로직을 반복 수정하는 패턴을 Task Observer가 학습해, 다음 코드 생성 시 처음부터 더 만족스러운 결과를 받아 추가 토큰 소모를 줄입니다.
 - **긴 문서 요약 재작성**: 긴 보고서를 요약할 때 Headroom이 원본 압축으로 토큰을 줄이고, 사용자가 특정 관점을 반복 요청하면 Task Observer가 이를 학습해 다음 요약에 반영합니다.
 
@@ -557,6 +652,12 @@ headroom doctor
 - Task Observer는 `references` 폴더 데이터로 성능을 최적화하므로 이 폴더를 불필요하게 삭제하면 효과가 감소합니다.
 - Task Observer는 사용자 패턴을 학습하는 데 시간이 걸려 초기에는 큰 효과를 못 느낄 수 있지만 꾸준히 쓰면 성능이 향상됩니다.
 
+**위임 설치 도구(caveman·Cua Driver·Vane·Grill Me+Handoff·OmniRoute)**
+- 다섯 도구 모두 무료지만, **연결한 AI의 구독료·사용료는 따로**입니다. 무료 이용량은 각 서비스의 한도 안에서만 유효합니다.
+- Cua Driver처럼 컴퓨터 조작을 맡길 때는 **결제·전송·비밀번호 입력 전에 반드시 멈추라고** AI에게 미리 말해둬야 합니다.
+- Vane은 Docker 데스크탑 앱이 선행 설치되어 있어야 합니다.
+- OmniRoute 저장소 주소가 두 가지로 안내됩니다 — 위임 설치 원본(2026-11)은 `github.com/cheaper-inference/OmniRoute`, 직접 설치 원본은 `github.com/diegosouzapw/OmniRoute` 입니다. 어느 쪽이든 공식 설치 안내를 AI에게 직접 읽게 하세요.
+
 **더 볼 자료**
 - Claude AI가 처음이거나 도구 설정이 낯설다면 claude-mem(Claude 모델의 기억력 향상), claude-code-setup(Claude 코딩 환경 설정), OmniRoute(라우팅 최적화) 문서와 "[에이나우] 클로드 토큰 아끼는 2가지 설치 가이드북"을 먼저 참고하는 것이 좋습니다.
 
@@ -569,10 +670,11 @@ headroom doctor
 - [https://abounding-helmet-0e4.notion.site/50-300-36373c7b15ad81ccac8ded33f43886d5](https://abounding-helmet-0e4.notion.site/50-300-36373c7b15ad81ccac8ded33f43886d5)
 - [https://wandering-mile-86e.notion.site/FreeLLMAPI-3e398dec8eed814d8e9cd2e698076403?pvs=149](https://wandering-mile-86e.notion.site/FreeLLMAPI-3e398dec8eed814d8e9cd2e698076403?pvs=149)
 - [https://github.com/diegosouzapw/OmniRoute?fbclid=PAVERFWAT5qhtwZG9mAmZkaWQWUNHYLf1kPOw6dg1dr2eXutgZpVf0EGV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABpygtIkWa1Avaq69_5wlE1kjoNdCyM4eJF9X0fDeS85ErLCZYU7Ab_BQEtVAR_aem_pghrJzxBaJS4VedSgGP73g](https://github.com/diegosouzapw/OmniRoute?fbclid=PAVERFWAT5qhtwZG9mAmZkaWQWUNHYLf1kPOw6dg1dr2eXutgZpVf0EGV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABpygtIkWa1Avaq69_5wlE1kjoNdCyM4eJF9X0fDeS85ErLCZYU7Ab_BQEtVAR_aem_pghrJzxBaJS4VedSgGP73g)
+- [https://moodmode.ai/column/free-ai-tools-5-more-usage?fbclid=PAVERFWAVbZilleHRuA2FlbQIxMABwZG9mAmZkaWQWURxcACisEo4OZjA9PfYjy2ttizG-K3NydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp74Qyn_n3p28rI8aaDILuGGqnpFF_iL4ngwiEcU-PuzMyQHyHC6aAVd31VD3_aem_oeW77sU3muCUYU3OvAQdxA](https://moodmode.ai/column/free-ai-tools-5-more-usage?fbclid=PAVERFWAVbZilleHRuA2FlbQIxMABwZG9mAmZkaWQWURxcACisEo4OZjA9PfYjy2ttizG-K3NydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp74Qyn_n3p28rI8aaDILuGGqnpFF_iL4ngwiEcU-PuzMyQHyHC6aAVd31VD3_aem_oeW77sU3muCUYU3OvAQdxA)
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 7개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 8개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
@@ -583,3 +685,4 @@ headroom doctor
 | AI 모델을 통합 관리하는 무료 게이트웨이 | `omniroute-ai-gateway` | [github.com](https://github.com/diegosouzapw/OmniRoute?fbclid=PAVERFWAT5qhtwZG9mAmZkaWQWUNHYLf1kPOw6dg1dr2eXutgZpVf0EGV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABpygtIkWa1Avaq69_5wlE1kjoNdCyM4eJF9X0fDeS85ErLCZYU7Ab_BQEtVAR_aem_pghrJzxBaJS4VedSgGP73g) |
 | Claude Code 토큰 비용 절감 | `claude-code-headroom` | [abounding-helmet-0e4.notion.site](https://abounding-helmet-0e4.notion.site/Claude-Code-Headroom-38d73c7b15ad813190abf555ad0bf667?pvs=149) |
 | 클로드 토큰 20분의 1로 줄이기 | `claude-token-reduction` | [yeongseon.kr](https://yeongseon.kr/archive/3bfd86104de2802cbe10d6ca4aee512f.html?fbclid=PAVERFWAUDr_VwZG9mAmZkaWQWUNnqK4_WfI9gCsn3Z63HcTEKOu2EoWV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0umc4DTXWajmYL-XeAYxIqLLiuq9aOqsLlp0RYN5F2T_M5lzkcR1nBfebKF_aem_H_7ffADoSghuOtZdWg4ixQ) |
+| 무료 AI 툴로 한도 늘려쓰기 | `free-ai-tool-stretching-5-pack` | [moodmode.ai](https://moodmode.ai/column/free-ai-tools-5-more-usage?fbclid=PAVERFWAVbZilleHRuA2FlbQIxMABwZG9mAmZkaWQWURxcACisEo4OZjA9PfYjy2ttizG-K3NydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp74Qyn_n3p28rI8aaDILuGGqnpFF_iL4ngwiEcU-PuzMyQHyHC6aAVd31VD3_aem_oeW77sU3muCUYU3OvAQdxA) |

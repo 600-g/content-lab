@@ -2,6 +2,7 @@
 name: delete-personal-info-with-chatgpt
 description: 챗GPT **워크 모드**를 활용해 인터넷에 흩어진 **개인 정보**를 찾아 **삭제 요청**하는 스킬입니다.
 origin: content-lab
+created: 2026-09-14
 grade: A
 difficulty: 중급
 category: 자동화

@@ -1,10 +1,11 @@
 ---
 name: higgsfield-mcp-claude-ad-generation
-description: Claude에 **Higgsfield MCP**·**Meta Ads 커넥터**를 연결해 상품 URL·사진·한국어 한 줄로 광고 영상·이미지를 만들고 메타 캠페인 세팅·성과 분석까지 자동화한다. **HyperFrames**(URL→MP4), ChatGPT Higgsfield 프리셋 66종, Claude Desktop 주간 스케줄 포함.
+description: Claude에 **Higgsfield MCP**(안내 페이지 「Claude 연결하기」·claude.ai 커넥터·Desktop Custom Connector·CLI)와 **Meta Ads 커넥터**를 연결해 상품 URL·사진·한국어 한 줄로 광고 영상·이미지·숏드라마를 만들고 메타 캠페인 세팅·성과 분석까지 돌린다. **HyperFrames**(URL→MP4), ChatGPT Higgsfield 프리셋 66종, Claude Desktop 주간 스케줄 포함.
 origin: content-lab
-grade: S
+created: 2026-06-12
+grade: A
 difficulty: 중급
-category: 자동화
+category: 콘텐츠
 ai_tools: ["Claude", "Claude Code", "GPT"]
 sources:
   - https://dour-tailor-5c6.notion.site/X-37861c2773b18071b093cde019e9f86e?pvs=149
@@ -13,11 +14,13 @@ sources:
   - https://adu-marketing-assistant.vercel.app/?fbclid=PAVERFWAS_8ptwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp4QZw6kI82IReo5sFPsD4JWsRo1HMdYx2bNPgMArMJnL3DnFvnYUd2Es2aUf_aem_NccJXC5ml8Y3kfRxb1oF1w
   - https://resonant-frog-df5.notion.site/HyperFrames-Claude-3503a1a3234380b685bddfa2931f3665
   - https://abounding-helmet-0e4.notion.site/3c373c7b15ad81c2980ff1fd5eddb9e1?pvs=149
+  - https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896
 originals:
   - higgsfield-mcp-claude-ad-generation | MCP로 광고영상 자동생성 | https://dour-tailor-5c6.notion.site/X-37861c2773b18071b093cde019e9f86e?pvs=149 https://aduaihiggsfield1.netlify.app/
   - claude-meta-ads-mcp-automation | Claude로 메타 광고 자동화 | https://ink-jay-f32.notion.site/360f2e12ad5c81b0b2faf12936955f85?pvs=149 https://adu-marketing-assistant.vercel.app/?fbclid=PAVERFWAS_8ptwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp4QZw6kI82IReo5sFPsD4JWsRo1HMdYx2bNPgMArMJnL3DnFvnYUd2Es2aUf_aem_NccJXC5ml8Y3kfRxb1oF1w
   - hyperframes-url-to-video | URL → 광고영상+BGM 자동 제작 (HyperFrames) | https://resonant-frog-df5.notion.site/HyperFrames-Claude-3503a1a3234380b685bddfa2931f3665
   - ai-powered-ad-preset-generator | AI로 광고 프리셋 자동 생성 | https://abounding-helmet-0e4.notion.site/3c373c7b15ad81c2980ff1fd5eddb9e1?pvs=149
+  - higgsfield-mcp-claude-connect | MCP로 클로드 연결하기 | https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896
 ---
 
 # AI 광고 소재 제작과 메타 운영
@@ -32,22 +35,9 @@ Claude는 원래 텍스트만 다루는 "두뇌"입니다. 여기에 MCP(Model C
 - **Meta Ads 커넥터**: Meta(Facebook/Instagram) 광고 계정에 캠페인·광고세트·소재 등록, 미리보기, 성과 조회, 예산 조정
 - **Claude 기본 기능**: 웹 검색으로 바이럴 리서치, 광고 기획안·훅·UGC 대본 작성, 제품 페이지 분석
 
-기술적인 프롬프트나 카메라 용어를 몰라도, 뭘 만들고 싶은지만 한국어로 말하면 Claude가 업종·분위기를 읽고 카메라 무빙·조명·디테일까지 설계한 뒤 Higgsfield에서 생성합니다. 예를 들어 올리브영 같은 멀티샵의 상품 페이지 URL을 주면 상품 특징 분석 → 스토리보드 생성 → 영상 생성 → 결과 저장까지 단계별로 수행합니다.
+기술적인 프롬프트나 카메라 용어를 몰라도, 뭘 만들고 싶은지만 한국어로 말하면 Claude가 업종·분위기를 읽고 카메라 무빙·조명·디테일까지 설계한 뒤 Higgsfield에서 생성합니다. 예를 들어 올리브영 같은 멀티샵의 상품 페이지 URL을 주면 상품 특징 분석 → 스토리보드 생성 → 영상 생성 → 결과 저장까지 단계별로 수행합니다. 광고 소재뿐 아니라 숏폼 드라마 영상도 같은 방식으로 뽑을 수 있습니다. 커넥터는 한 번 연결해두면 계속 유지되므로, 이후에는 별도 사이트를 오가지 않고 새 채팅을 열어 프롬프트 한 줄만 보내면 됩니다.
 
 같은 목적(광고 소재 자동 제작)을 위한 길이 몇 가지 더 있습니다. 자기 웹사이트를 모션그래픽 광고로 바꾸는 **HyperFrames**(HTML → MP4 변환 프레임워크, Claude Code 슬래시 명령), ChatGPT 안에서 Higgsfield 앱을 불러 **프리셋 이름만 말해** 광고를 뽑는 방법(영상 26개 + 이미지 40개 프리셋)입니다.
-
-### 어떤 방법을 언제 쓰나
-
-| 내가 가진 것 / 원하는 것 | 추천 방법 | 결과물 | 따라하기 절 |
-|---|---|---|---|
-| 제품 사진 한 장 + "이런 느낌" 한국어 한 줄 | Claude + Higgsfield MCP 기본 요청 | 영상·이미지 여러 개 | 3-A |
-| 쇼핑몰 상품 페이지 URL만 있음 | Claude + Higgsfield MCP 마스터 프롬프트 | 스토리보드 9컷 + 15초 멀티샷 영상 | 3-B |
-| 시네마틱한 고퀄 컷 (업종별) | Higgsfield MCP 프로 템플릿 | 업종별 영상·이미지 | 3-C |
-| 사진 한 장 + 정해진 광고 포맷(언박싱·후기·비교표 등) | ChatGPT + Higgsfield 앱 프리셋 | 프리셋형 영상·이미지 시안 | 3-D |
-| **내 웹사이트** URL을 모션그래픽 광고로 | Claude Code + HyperFrames (+ Suno BGM) | HTML 기반 MP4 (릴스·틱톡·제품 소개) | 3-E |
-| 기획부터 탄탄하게 (훅·대본) | Claude 기본 기능 → Higgsfield | 기획안·훅 9개·UGC 대본 → 소재 | 3-F |
-| 만든 소재로 실제 메타 광고 집행·운영 | Meta Ads 커넥터 | 캠페인 세팅·미리보기·성과 분석·예산 조정 | 4 |
-| 매주 같은 작업 반복 | Claude Desktop Cowork → Scheduled | 무인 주간 생산·운영 | 5 |
 
 ### 비용
 
@@ -58,11 +48,27 @@ Claude는 원래 텍스트만 다루는 "두뇌"입니다. 여기에 MCP(Model C
 | Claude Code | 결과물을 내 컴퓨터 폴더에 자동 저장까지 쓰려면 Claude Max 권장 |
 | Chrome for Claude | 상품 페이지 접속용, 별도 설치 |
 | ChatGPT Higgsfield 앱 | 유료, 처음 시작하는 사용자는 3일 무료 체험 |
+| Higgsfield MCP 신규 가입 (2026-11 기준) | 처음 가입하면 3일 동안 무제한 사용. 블랙프라이데이 기간에는 Higgsfield 유료 요금제 자체도 65% 할인이라 둘이 동시에 적용됨. 3일 체험 종료 후에는 정식 결제 필요 |
 | Suno AI (BGM) | 무료 하루 5곡, 대량·상업용은 Suno Pro $10/월 |
 
-✅ **무료에 가까운 대안**: Desktop 앱 없이 일반 claude.ai 웹 채팅만으로도 생성 자체는 같게 작동합니다(로컬 폴더 자동 저장·스케줄 자동화만 빠집니다). 프리셋 방식의 직접적인 무료 대안은 없으나, Canva, Leonardo AI 등 무료 이미지/영상 생성 도구로 비슷한 결과물을 만드는 것은 가능합니다(ChatGPT 안에서 즉시 생성하는 편의성은 없음).
+✅ **무료에 가까운 대안**: Higgsfield MCP 신규 가입 3일 무제한 체험 안에 원하는 작업을 끝내면 비용 없이 쓸 수 있습니다. Desktop 앱 없이 일반 claude.ai 웹 채팅만으로도 생성 자체는 같게 작동합니다(로컬 폴더 자동 저장·스케줄 자동화만 빠집니다). 프리셋 방식의 직접적인 무료 대안은 없으나, Canva, Leonardo AI 등 무료 이미지/영상 생성 도구로 비슷한 결과물을 만드는 것은 가능합니다(ChatGPT 안에서 즉시 생성하는 편의성은 없음).
 
 ## 따라하기
+
+### 어떤 방법을 언제 쓰나
+
+| 내가 가진 것 / 원하는 것 | 추천 방법 | 결과물 | 따라하기 절 |
+|---|---|---|---|
+| 아직 아무것도 연결 안 함 | Higgsfield MCP 연결 (방법 A~C 중 택1) | Claude 안에서 Higgsfield 도구 사용 | 1-1 |
+| 제품 사진 한 장 + "이런 느낌" 한국어 한 줄 | Claude + Higgsfield MCP 기본 요청 | 영상·이미지 여러 개 | 3-A |
+| 쇼핑몰 상품 페이지 URL만 있음 | Claude + Higgsfield MCP 마스터 프롬프트 | 스토리보드 9컷 + 15초 멀티샷 영상 | 3-B |
+| 시네마틱한 고퀄 컷 (업종별) | Higgsfield MCP 프로 템플릿 | 업종별 영상·이미지 | 3-C |
+| 사진 한 장 + 정해진 광고 포맷(언박싱·후기·비교표 등) | ChatGPT + Higgsfield 앱 프리셋 | 프리셋형 영상·이미지 시안 | 3-D |
+| **내 웹사이트** URL을 모션그래픽 광고로 | Claude Code + HyperFrames (+ Suno BGM) | HTML 기반 MP4 (릴스·틱톡·제품 소개) | 3-E |
+| 기획부터 탄탄하게 (훅·대본) | Claude 기본 기능 → Higgsfield | 기획안·훅 9개·UGC 대본 → 소재 | 3-F |
+| 이야기 한 줄로 숏드라마 한 편 | Claude + Higgsfield MCP 숏드라마 프롬프트 | 숏드라마 영상 | 3-G |
+| 만든 소재로 실제 메타 광고 집행·운영 | Meta Ads 커넥터 | 캠페인 세팅·미리보기·성과 분석·예산 조정 | 4 |
+| 매주 같은 작업 반복 | Claude Desktop Cowork → Scheduled | 무인 주간 생산·운영 | 5 |
 
 ### 1. 커넥터 연결하기
 
@@ -72,6 +78,12 @@ Claude는 원래 텍스트만 다루는 "두뇌"입니다. 여기에 MCP(Model C
 
 **방법 A — Higgsfield 안내 페이지에서 바로 연결 (가장 간편)**
 Higgsfield 시작 페이지의 "여기서 연결 시작하기" 버튼을 누르면 단계별 연결 방법이 나옵니다. 그대로 따라 하면 30초면 끝납니다. Claude Code·Codex를 쓴다면 안내 페이지의 'CLI' 탭이 더 편합니다.
+1. **안내 페이지 접속** — Higgsfield MCP 안내 페이지(출처의 노션 안내 링크에서도 들어갈 수 있음)로 들어갑니다.
+2. **「Claude 연결하기」 클릭** — 버튼을 누르면 설치 방법 창이 뜨고, 그 창에서 「Claude 연결하기」를 한 번 더 누릅니다.
+3. **Claude 커넥터 추가 창에서 「계속」 클릭** — 이름(Higgsfield)과 주소가 이미 채워진 채로 커넥터 추가 창이 열리므로, 그대로 「계속」만 누르면 추가가 완료됩니다.
+4. **새 채팅 열기** — Claude에서 새 대화를 시작해 아래 "연결 확인하기"로 확인하거나 바로 작업 프롬프트를 보냅니다.
+
+커넥터는 한 번 연결해두면 계속 유지되므로, 다음부터는 1~3단계를 반복하지 않고 바로 새 채팅에서 프롬프트만 보내면 됩니다.
 
 **방법 B — claude.ai 커넥터 목록에서 연결 (웹 채팅용)**
 1. Higgsfield MCP 무료 체험 링크에 접속합니다.
@@ -461,6 +473,15 @@ J-pop rock, anime opening, energetic, female vocal, refreshing, 1 minute
 
 톤은 제품 카테고리에 맞게 고릅니다(예: [클린 스튜디오]). 4-2의 종합 프롬프트는 리서치 → 기획안 → 소재 → 캠페인 세팅까지 한 번에 돕니다.
 
+#### 3-G. 숏드라마 한 편 뽑기 (Higgsfield MCP)
+
+광고 소재 대신 숏폼 드라마 영상이 필요할 때입니다. 1-1에서 커넥터를 연결해둔 상태라면 바로 시작합니다.
+1. Claude에서 새 채팅을 엽니다.
+2. "숏드라마 한 편 뽑는 프롬프트"를 새 채팅에 보냅니다. 프롬프트 안의 이야기 한 줄만 자신의 소재로 바꿔서 보내면 됩니다(예: "이별 후 우연히 재회하는 연인").
+3. Higgsfield가 그 소재로 숏드라마 영상을 생성해 돌려줍니다.
+
+이 프롬프트 전문은 출처의 노션 안내 페이지(`https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896`)에 따로 첨부돼 있습니다(아래 주의사항 참고).
+
 ### 4. 메타 광고 운영 (Meta Ads 커넥터)
 
 각 프롬프트 앞의 괄호는 어떤 커넥터(손)를 쓰는지 표시합니다. 프롬프트를 보낼 때 해당 커넥터 토글이 켜져 있어야 합니다.
@@ -574,6 +595,8 @@ J-pop rock, anime opening, energetic, female vocal, refreshing, 1 minute
 - **상세페이지·피드 이미지 일괄 제작**: 제품 사진 한 장으로 ChatGPT Higgsfield 프리셋 Key Features·Star Review·Comparison Table을 연달아 돌려 상세페이지 상단 이미지와 피드 광고 세트를 만듭니다.
 - **SaaS·웹앱 홍보 영상**: 내 서비스 URL을 `/website-to-hyperframes`로 넘겨 15초 릴스 광고를 만들고, Suno로 Instrumental BGM을 붙입니다.
 - **A/B 테스트**: 훅 9개(패턴 깨기·직접 호명·문제 먼저)로 소재 5개를 만들고 훅 강도 점수를 매긴 뒤, 1등과 2등을 각각 일시정지 상태 캠페인으로 세팅해 비교합니다.
+- **숏드라마 한 편**: 커넥터를 연결한 뒤 새 채팅에서 숏드라마 프롬프트의 이야기 한 줄을 "이별 후 우연히 재회하는 연인"처럼 자신만의 소재로 바꿔 보내면 → Higgsfield가 그 소재로 숏드라마 영상을 생성해 돌려줍니다.
+- **할인 기간 가입**: 블랙프라이데이 할인 기간에 맞춰 가입하면 → 3일 무제한 체험과 65% 할인 요금제를 함께 적용받아, 체험이 끝난 뒤에도 더 저렴하게 이어서 쓸 수 있습니다.
 - **자체 AI 마케팅 에이전트**: Claude와 MCP 연동으로 리서치·기획·제작·운영을 한 대화에서 처리하는 맞춤형 마케팅 에이전트를 구축합니다.
 
 ## 💡 아이디어
@@ -601,6 +624,9 @@ J-pop rock, anime opening, energetic, female vocal, refreshing, 1 minute
 - **검수**: AI 생성 영상은 톤 검수가 필수입니다. 첫 5개는 사람이 검수하고, 1080×1920 세로 영상은 실제 앱 미리보기로 확인합니다.
 - **Suno**: 무료 5곡/일 한도, 대량은 Suno Pro $10/월. 한국어 발음이 어색하니 영어 가사 또는 Instrumental을 권장하며, 무료는 상업 사용이 제한되므로 광고용은 Pro 라이선스를 확인합니다.
 - **정책·보안**: Meta 광고 정책을 준수해 집행하고, 개인 정보와 광고 계정 정보 보호에 유의합니다.
+- **체험 종료 후 자동 결제**: Higgsfield MCP 3일 무제한 체험이 끝나면 자동으로 Higgsfield 유료 요금제로 전환될 수 있으므로, 체험 종료일과 자동 결제 여부를 미리 확인합니다.
+- **할인 기간 한정 (2026-11 기준)**: 65% 할인은 블랙프라이데이 기간 한정 프로모션이라 이후에는 적용되지 않을 수 있습니다.
+- **숏드라마 프롬프트 원문 없음**: 원본 노션 페이지에는 "숏드라마 한 편 뽑는 프롬프트" 전문이 따로 첨부돼 있지만, 수집된 원문 텍스트에는 그 프롬프트 본문이 포함되어 있지 않습니다. 실제 프롬프트는 출처 링크의 노션 페이지에서 직접 확인해야 합니다.
 
 ## 출처
 
@@ -610,10 +636,11 @@ J-pop rock, anime opening, energetic, female vocal, refreshing, 1 minute
 - [https://adu-marketing-assistant.vercel.app/?fbclid=PAVERFWAS_8ptwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp4QZw6kI82IReo5sFPsD4JWsRo1HMdYx2bNPgMArMJnL3DnFvnYUd2Es2aUf_aem_NccJXC5ml8Y3kfRxb1oF1w](https://adu-marketing-assistant.vercel.app/?fbclid=PAVERFWAS_8ptwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp4QZw6kI82IReo5sFPsD4JWsRo1HMdYx2bNPgMArMJnL3DnFvnYUd2Es2aUf_aem_NccJXC5ml8Y3kfRxb1oF1w)
 - [https://resonant-frog-df5.notion.site/HyperFrames-Claude-3503a1a3234380b685bddfa2931f3665](https://resonant-frog-df5.notion.site/HyperFrames-Claude-3503a1a3234380b685bddfa2931f3665)
 - [https://abounding-helmet-0e4.notion.site/3c373c7b15ad81c2980ff1fd5eddb9e1?pvs=149](https://abounding-helmet-0e4.notion.site/3c373c7b15ad81c2980ff1fd5eddb9e1?pvs=149)
+- [https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896](https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896)
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 4개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 5개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
@@ -621,3 +648,4 @@ J-pop rock, anime opening, energetic, female vocal, refreshing, 1 minute
 | Claude로 메타 광고 자동화 | `claude-meta-ads-mcp-automation` | [ink-jay-f32.notion.site](https://ink-jay-f32.notion.site/360f2e12ad5c81b0b2faf12936955f85?pvs=149) · [adu-marketing-assistant.vercel.app](https://adu-marketing-assistant.vercel.app/?fbclid=PAVERFWAS_8ptwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp4QZw6kI82IReo5sFPsD4JWsRo1HMdYx2bNPgMArMJnL3DnFvnYUd2Es2aUf_aem_NccJXC5ml8Y3kfRxb1oF1w) |
 | URL → 광고영상+BGM 자동 제작 (HyperFrames) | `hyperframes-url-to-video` | [resonant-frog-df5.notion.site](https://resonant-frog-df5.notion.site/HyperFrames-Claude-3503a1a3234380b685bddfa2931f3665) |
 | AI로 광고 프리셋 자동 생성 | `ai-powered-ad-preset-generator` | [abounding-helmet-0e4.notion.site](https://abounding-helmet-0e4.notion.site/3c373c7b15ad81c2980ff1fd5eddb9e1?pvs=149) |
+| MCP로 클로드 연결하기 | `higgsfield-mcp-claude-connect` | [app.notion.com](https://app.notion.com/p/Claude-3-41b06e67232081f5a1d5ffd0e1dd0896) |

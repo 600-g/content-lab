@@ -2,6 +2,7 @@
 name: pikapet-file-management
 description: Pikapet V3는 **파일을 업로드, 다운로드, 관리**할 수 있는 도구입니다. Google Drive와 유사한 인터페이스를 제공합니다.
 origin: content-lab
+created: 2026-09-14
 grade: B
 difficulty: 초급
 category: 업무

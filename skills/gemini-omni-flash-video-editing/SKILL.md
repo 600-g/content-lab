@@ -2,6 +2,7 @@
 name: gemini-omni-flash-video-editing
 description: 단 한 줄의 **텍스트 입력**만으로 **원본 영상 전체를 편집**하는 AI 스킬입니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 초급
 category: 콘텐츠

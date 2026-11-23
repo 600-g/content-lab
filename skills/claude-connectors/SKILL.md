@@ -2,9 +2,10 @@
 name: claude-connectors
 description: Claude 앱·**Claude Code**에 외부 서비스를 붙이는 통합 가이드 — 공식 커넥터(Notion·Slack·Canva·Gmail·Drive·Calendar·Higgsfield), **Notion MCP**·**Canva MCP**, **Zapier MCP** 다리(Sheets·YouTube·Zoom·Telegram·Discord), 카카오 **PlayMCP** 한국형 MCP 12종까지 서비스별 연결법.
 origin: content-lab
-grade: S
+created: 2026-07-01
+grade: A
 difficulty: 중급
-category: 자동화
+category: 업무
 ai_tools: ["Claude", "Claude Code", "Canva", "Cursor", "GPT", "Codex"]
 sources:
   - https://yongk.notion.site/16-37f47642a71380a48581d7fff9063e2d?pvs=149

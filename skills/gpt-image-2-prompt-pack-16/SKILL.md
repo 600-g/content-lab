@@ -1,10 +1,12 @@
 ---
 name: gpt-image-2-prompt-pack-16
-description: 이 스킬은 **GPT 이미지 2**(GPT2)로 인테리어 비포&애프터, 웹툰 스토리보드, 럭셔리 제품샷 등 16가지 고퀄리티 이미지를 만드는 **복붙형 프롬프트 모음**입니다.
+description: **ChatGPT 이미지 생성(GPT Image 2)**에 붙여넣는 텍스트→이미지 프롬프트 16종 — 인테리어 비포&애프터·과거vs미래·16컷 한글 웹툰·한글 인포그래픽·룩북·UGC·제품 광고·썸네일·UI 목업·3D 도해. 용도별 선택표, 프롬프트별 [변수]와 채운 예시, 6단계 공식, 한글 깨짐·캐릭터 일관성·비율 처방표 포함.
 origin: content-lab
+created: 2026-09-16
+refreshed: 2026-11-23
 grade: S
 difficulty: 중급
-category: 프롬프트
+category: 디자인
 ai_tools: ["GPT"]
 sources:
   - https://jasper-tartan-fcc.notion.site/GPT2-16-35200b4db8dc8051b4bee15a9e1bddb1?pvs=149
@@ -45,6 +47,44 @@ GPT2 는 키워드 나열보다 구조화된 설명문을 훨씬 잘 이해합�
 | 6 | Style (스타일) | Kodak film style, 35mm |
 
 ### 3. 목적에 맞는 프롬프트 골라 복붙하기
+
+#### 어떤 걸 언제 쓰나
+
+| 만들 것 | 번호 | 사진 필요? | 글자 들어감? |
+|---|---|---|---|
+| 변화 전후 비교 (방·습관·도시) | ① ② | 없음 (내 방 사진을 넣고 "이 방을 오른쪽처럼" 응용 가능) | 없음 |
+| 웹툰·스토리 콘텐츠 | ③ | 없음 | **한글 대사** |
+| 정보 포스터·교육 자료 | ④ ⑯ | 없음 | **한글 본문·라벨** |
+| 쇼핑몰·광고 제품 컷 | ⑤ ⑥ ⑩ ⑫ | 없음 (내 제품 사진 첨부 응용 가능) | ⑫ 영문 한 줄 |
+| 인물·전문가 프로필 | ⑧ | 없음 (내 사진 첨부 시 얼굴 보존 줄 필수) | 없음 |
+| 썸네일·포스터 | ⑨ ⑬ | 없음 | ⑨ **한글 제목**, ⑬ 영문 제목 |
+| 브랜드·서비스 소개 자료 | ⑪ ⑮ | 없음 | 브랜드명·UI 글자 |
+| 특수 포맷 | ⑦ 매크로 ⑭ 360 파노라마 | 없음 | 없음 |
+
+**어디서:** ChatGPT 이미지 생성(원문 기준 GPT Image 2). 전부 **텍스트만으로** 생성되는 프롬프트라 사진 없이 바로 됩니다. 비율 지시가 없는 프롬프트는 정사각으로 나올 수 있으니 필요하면 아래 보강 줄로 비율을 붙입니다.
+
+#### 바꿔 넣을 곳 — 프롬프트별 변수와 채운 예시
+
+원문 블록은 그대로 두고, 아래 **원문 표현** 자리만 바꿔 씁니다.
+
+| 번호 | 원문 표현 → 변수 | 채운 예시 |
+|---|---|---|
+| ① | `messy, dark attic room …` → `[비포 상태]`, `Japandi home office …` → `[애프터 모습]` | `cluttered small studio apartment with laundry piles` → `bright Scandinavian living room with sofa and plants` |
+| ② | `Seoul's Gwanghwamun` → `[장소]`, `1980s` / `2080` → `[과거 연도]` / `[미래 연도]` | `Busan Haeundae beach`, `1970s` / `2070` |
+| ③ | 주인공 묘사 `a young Korean male …` → `[주인공 외모]`, 각 Panel 의 `"…"` → `[대사]` | `a Korean woman in her 30s with a short bob and a beige coat`, 대사 `"오늘도 야근이야."` |
+| ④ | `black holes` → `[주제]`, `한국어로 작성` 유지 | `the water cycle (물의 순환)` |
+| ⑤ | `beige linen suit` → `[의상]`, `neutral grey background` → `[배경]` | `oversized navy wool coat`, `warm cream background` |
+| ⑥ | `black coffee tumbler`, `sunlit park` → `[제품]`, `[장소]` | `pink lip tint`, `busy subway station` |
+| ⑦ | `human palm` → `[피사체]` | `a fingerprint`, `a leaf vein` |
+| ⑧ | `tech founder` → `[직업]`, `modern office` → `[배경]` | `yoga instructor`, `sunlit studio` |
+| ⑨ | `'역대급 성능!'` → `'[썸네일 문구]'`, `smartphone` → `[주인공 사물]` | `'월 300 버는 법'`, `stack of gold coins` |
+| ⑩ | `perfume bottle`, `volcanic rock`, `emerald green` → `[제품]`, `[받침]`, `[색조]` | `whisky bottle`, `wet black slate`, `amber` |
+| ⑪ | `'NEO'`, `Deep Navy, Electric Lime` → `'[브랜드명]'`, `[색 2개]` | `'BORA'`, `Lavender, Charcoal` |
+| ⑫ | `skincare serum`, `'PURE GLOW'` → `[제품]`, `'[문구]'` | `hand cream`, `'SOFT HANDS'` |
+| ⑬ | `'CYBER CITY'` → `'[영화 제목]'` | `'NEON SEOUL'` |
+| ⑭ | `Mars colony interior` → `[공간]` | `traditional Korean hanok courtyard at dawn` |
+| ⑮ | `fitness app` → `[앱 종류]` | `budget tracking app` |
+| ⑯ | `human heart`, 라벨 `'Left Atrium (좌심방)' …` → `[대상]`, `[라벨]` | `human eye`, `'Retina (망막)', 'Lens (수정체)'` |
 
 #### ① 인테리어 비포&애프터
 같은 카메라 앵글·같은 창문 위치를 유지한 채 좌우로 비교되는 시네마틱 비포&애프터 이미지. "이렇게 바뀌었어요" 자기계발 콘텐츠, 인테리어 정리정돈 챌린지 인증샷, 다이어트·습관 비포애프터에 활용.
@@ -181,6 +221,29 @@ A high-fidelity UI/UX mockup of a fitness app displayed on a bezel-less smartpho
 ```
 A detailed 3D medical illustration of the human heart. Cross-section view with translucent layers showing internal valves. Labeled in clean English and Korean: 'Left Atrium (좌심방)', 'Aorta (대동맥)'. Studio lighting on a clean white background. Textbook quality.
 ```
+
+### 4. 보강 한 줄 — 프롬프트 끝에 덧붙이기
+
+> 원문에 없는 **일반적인 이미지 프롬프트 요령**입니다. 아래 "주의사항"의 원문 팁(따옴표+verbatim, No [요소])과 함께 씁니다.
+
+| 목적 | 덧붙일 한 줄 |
+|---|---|
+| 비율·해상도 | `Aspect ratio [16:9 / 9:16 / 4:5 / 1:1], high resolution, no cropping of the main subject.` |
+| 한글 정확도 | `Korean text must appear exactly as written, character by character: "[문구]". Large, bold, clean Korean sans-serif. No other text.` |
+| 내 사진을 넣을 때 얼굴 보존 | `Use the uploaded photo as the person. Keep the face identical — same face shape, eyes, nose, mouth, skin tone, age. Change only lighting, outfit and background.` |
+| 같은 캐릭터로 다음 장 | `Same character as the previous image: identical face, hair, outfit and colors. Change only [장면].` (같은 대화에서 이어서, 또는 앞 결과 이미지를 첨부) |
+
+### 5. 결과가 이상할 때
+
+| 증상 | 고치는 법 / 덧붙일 한 줄 |
+|---|---|
+| 한글이 깨지거나 엉뚱한 글자 | 문구를 짧게(한 덩어리 10자 안팎), 큰따옴표+`verbatim`. 같은 대화에서 `글자만 "[문구]"로 정확히 고쳐줘` |
+| ③ 웹툰 16컷이 칸 수가 모자라거나 대사가 섞임 | 8컷씩 두 번 나눠 요청 (`Panels 1–8 only` / `Panels 9–16 only, same protagonist`) |
+| ③ 컷마다 주인공 얼굴이 달라짐 | 첫 결과를 첨부하고 위 "같은 캐릭터로 다음 장" 줄 |
+| ①② 좌우 앵글이 어긋남 | `Both halves must share the exact same camera position, lens and horizon line.` |
+| ⑪ 로고·브랜드명 철자가 틀림 | 브랜드명을 대문자 짧은 영문으로, `logo text "[브랜드명]" exactly, no other words` |
+| 사진이 너무 CG 같음 | `8k, Unreal Engine render style` 같은 단어를 빼고 `natural photo, shot on 35mm film, subtle grain` |
+| 원치 않는 워터마크·가짜 로고 | `No watermarks, no logos, no random text.` |
 
 ## 활용 예시
 

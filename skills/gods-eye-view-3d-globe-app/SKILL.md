@@ -2,6 +2,7 @@
 name: gods-eye-view-3d-globe-app
 description: 항공기·선박·위성/ISS·CCTV·지진·화재·교통 실시간 공개 데이터를 3D 지구본에 띄우는 오픈소스 **God's Eye View** 를 윈도우 명령 프롬프트 복붙만으로 무료 설치·실행하고, 조종석·열화상·CCTV 자동 순회 화면을 영상 소재로 녹화하는 가이드.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 초급
 category: 개발

@@ -2,6 +2,7 @@
 name: claude-fable5-guardrails-prompting
 description: 유출된 **Claude Fable 5 / 5.1 시스템 프롬프트**를 GitHub(CL4R1T4S·system_prompts_leaks)에서 찾아 핵심 절만 빠르게 읽는 순서와, 거기서 뽑은 **가드레일 12가지**를 내 챗봇·프롬프트에 이식하는 복붙 스니펫을 정리한 스킬입니다.
 origin: content-lab
+created: 2026-09-16
 grade: A
 difficulty: 중급
 category: 프롬프트

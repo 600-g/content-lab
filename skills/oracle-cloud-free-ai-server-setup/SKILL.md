@@ -2,6 +2,7 @@
 name: oracle-cloud-free-ai-server-setup
 description: 이 스킬은 **Oracle Cloud Infrastructure**의 **Always Free** 티어를 활용하여 **24시간 구동되는 AI 서버 환경**을 구축하는 방법을 다룹니다. 복잡한 **네트워크 설정**과 **SSH 접속** 과정이 핵심입니다.
 origin: content-lab
+created: 2026-06-12
 grade: S
 difficulty: 고급
 category: 개발

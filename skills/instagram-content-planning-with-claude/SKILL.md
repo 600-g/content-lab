@@ -2,6 +2,7 @@
 name: instagram-content-planning-with-claude
 description: **Claude** 프롬프트 14종으로 인스타그램 계정 설정·트렌드 소재·릴스 대본·카드뉴스·캡션·성과 분석까지 운영하고, **Claude 예약 작업 + PlayMCP·Zapier·Slack·Higgsfield MCP** 로 유튜브 트렌드 수집→구글 시트→캐러셀 생성을 매일 자동화합니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 중급
 category: 콘텐츠
@@ -290,6 +291,8 @@ AI 가 쓴 대본을 실제 사람이 말하는 것처럼 간결하게 고치고
 ```
 
 ### 6단계. 카드뉴스·캐러셀
+
+디자인 템플릿 6종 전문 프롬프트로 이미지까지 한 장씩 뽑거나 시트·PDF 로 대량 제작하려면 `card-news-prompt-generation` 을 함께 씁니다.
 
 #### 6-A. 카드뉴스 10장 구성 (글 설계)
 

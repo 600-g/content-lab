@@ -2,6 +2,7 @@
 name: nodejs-download
 description: 이 스킬은 **Node.js®**의 최신 버전을 다운로드하여 다양한 운영 체제 및 환경에 설치하는 방법을 안내합니다. **Docker 환경**에서의 설치 방법도 포함합니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 초급
 category: 개발

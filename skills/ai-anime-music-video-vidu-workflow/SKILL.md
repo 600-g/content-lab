@@ -2,6 +2,7 @@
 name: ai-anime-music-video-vidu-workflow
 description: 이 스킬은 **Vidu(GPT Image 2)**, **Suno**, **CapCut**을 조합해 캐릭터 일관성을 유지한 AI 애니메이션 뮤직비디오를 처음부터 끝까지 제작하는 6단계 워크플로우입니다.
 origin: content-lab
+created: 2026-09-16
 grade: S
 difficulty: 중급
 category: 콘텐츠

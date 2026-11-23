@@ -2,6 +2,7 @@
 name: windows-tray-app-autorun-patterns
 description: C# **WinForms** 윈도우 상주 앱을 만드는 전 과정 — 트레이 상주·**작업 스케줄러** 자동실행·중복 실행 방지 뼈대, 오너드로우 **아이폰풍 UI**, 윈도우 없이 **mono mcs** 로 단일 exe 빌드하고 **Xvfb** 스크린샷·픽셀 측정으로 화면 검증까지 코드 조각과 함께 정리했습니다.
 origin: content-lab
+created: 2026-09-27
 grade: A
 difficulty: 고급
 category: 개발

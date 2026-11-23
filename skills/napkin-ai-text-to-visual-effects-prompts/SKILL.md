@@ -1,7 +1,9 @@
 ---
 name: napkin-ai-text-to-visual-effects-prompts
-description: 이 스킬은 **Napkin AI**로 복잡한 텍스트·메모를 몇 초 만에 다이어그램·차트로 바꾸고, **Effects 프롬프트**로 젤리·클레이·글래스 등 12가지 질감을 입히는 스킬입니다.
+description: **Napkin AI**에 회의록·기획안 텍스트를 붙여넣어 다이어그램·차트로 바꾸고, **Effects** 칸에 복붙하는 영어 프롬프트 12종(젤리·클레이·페이퍼컷·글래스·크롬 등)으로 질감을 입혀 PPT·PNG·SVG·PDF 로 내보내는 법. 톤별 선택표, 입력 텍스트 요령, 한글 라벨 깨짐·증상별 처방 포함.
 origin: content-lab
+created: 2026-09-16
+refreshed: 2026-11-23
 grade: S
 difficulty: 초급
 category: 디자인
@@ -30,6 +32,20 @@ sources:
 ✅ 무료 대안: 별도 유료 결제 없이 무료 플랜(주간 크레딧)만으로 아래 전체 워크플로가 가능합니다.
 
 ## 따라하기
+
+### 어떤 Effects 를 언제 쓰나
+
+| 쓰는 곳 | 추천 Effects | 이유 |
+|---|---|---|
+| 회사 보고서·발표 슬라이드 (처음이면 여기부터) | 플랫 모던 · 페이퍼컷 · 펠트 | 질감이 약해 글자·도형이 가장 잘 읽힘 |
+| SNS 카드뉴스·썸네일 | 젤리 · 풍선 · 클레이 | 귀엽고 도톰해서 작은 화면에서도 눈에 띔 |
+| 브랜드·IR 자료 | 프로스티드 글래스 · 리퀴드 크롬 | 모던·고급 톤 |
+| 감성 콘텐츠·교육 자료 | 니트 울 · 종이접기 | 포근한 톤 |
+| 표지·한 장짜리 강조 이미지 | 블론 글라스 · 아이스 | 시선강탈 (글자 많은 도식엔 부담) |
+
+**어디서:** Napkin AI 웹(구글 계정 로그인). Effects 프롬프트는 ChatGPT·Gemini 가 아니라 **Napkin 안의 Effects 입력칸**에 넣습니다. **입력 조건:** 한 비주얼에 담을 텍스트는 한 덩어리 주제(문단 3~8줄 정도)로 잘라 넣는 편이 구조가 깔끔하게 잡힙니다 — 회의록 전체를 한 번에 넣으면 도식이 빽빽해집니다(일반 요령).
+
+### 만드는 순서
 
 1. 구글 계정으로 Napkin AI 에 가입합니다 (신용카드 불필요).
 2. 회의록·기획안·메모 등 정리되지 않은 텍스트를 그대로 붙여넣습니다.
@@ -111,7 +127,7 @@ Transform all filled areas into smooth liquid-chrome fills with soft mirrored re
 Transform all filled areas into folded pastel origami paper with soft rounded creases. Add only gentle diffused shadows, no hard shadow lines, no glossy highlights, no contour lines. Standalone lines become thin matte folded-paper strips matching the original tint. Keep folds clean and slightly chubby, friendly not sharp.
 ```
 
-원하는 톤에 따라 아래 표를 참고해 고르면 됩니다.
+원하는 톤에 따라 아래 표를 참고해 고르면 됩니다 (원문 분류).
 
 | 톤 | 추천 스타일 |
 |---|---|
@@ -120,6 +136,20 @@ Transform all filled areas into folded pastel origami paper with soft rounded cr
 | 모던·고급 | 프로스티드 글래스 · 리퀴드 크롬 |
 | 포근·감성 | 니트 울 · 종이접기 |
 | 시선강탈 | 블론 글라스 · 아이스 |
+
+### 결과가 이상할 때
+
+> Effects 프롬프트 자체는 원문 그대로 쓰는 게 원칙입니다. 아래는 원문에 없는 일반 요령이라, 고칠 땐 **원문 프롬프트 끝에 한 문장만** 덧붙입니다.
+
+| 증상 | 고치는 법 / 덧붙일 한 문장 |
+|---|---|
+| 도식이 너무 빽빽함 | 입력 텍스트를 주제별로 나눠 비주얼을 여러 개 만든다. 문장을 "단계1: …" "원인: …"처럼 짧은 항목으로 다듬어 넣는다 |
+| 원하는 구조(순서도·비교표 등)가 아님 | Napkin 이 제안하는 다른 비주얼 후보를 넘겨 본다. 텍스트에 "3단계로", "A와 B 비교" 같은 구조 단어를 넣는다 |
+| 한글 라벨이 잘리거나 줄바꿈이 어색함 | 라벨을 짧은 명사형(2~8자)으로 줄인다. Effects 적용 전 단계에서 글자를 고친 뒤 적용한다 |
+| 질감이 너무 강해 글자가 안 읽힘 | 플랫 모던·페이퍼컷으로 바꾸거나 끝에 `Keep all text flat, sharp and fully readable.` |
+| 색이 원래 도식과 달라짐 | 끝에 `Keep the original color palette exactly.` |
+| 테두리선이 생김 | 원문에 `no contour lines` 가 이미 있다 — 프롬프트가 잘려 들어가지 않았는지(전체 복사) 확인 |
+| 여러 장의 톤이 제각각 | 한 자료 안에서는 Effects 를 **하나로 고정**하고 같은 문장을 그대로 재사용 |
 
 ## 활용 예시
 

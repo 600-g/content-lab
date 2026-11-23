@@ -2,7 +2,8 @@
 name: google-maps-timeline-to-video
 description: 내 **구글 지도 이동 기록**을 **지도 위 경로 영상(MP4)**으로 만들어주는 **무료 AI 스킬**입니다.
 origin: content-lab
-grade: S
+created: 2026-09-14
+grade: A
 difficulty: 초급
 category: 콘텐츠
 ai_tools: ["도구무관"]

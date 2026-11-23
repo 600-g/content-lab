@@ -2,9 +2,10 @@
 name: create-ai-assistant-for-notes
 description: 릴스·DM·링크로 들어오는 AI 정보를 **저장 습관 → 옵시디언(Obsidian) 볼트 구조 → 카파시 LLM Wiki** 순으로 쌓고, **Claude Code** 가 볼트를 읽어 ingest·query·lint 로 답해주는 '제2의 뇌' 메모 비서를 만드는 스킬입니다.
 origin: content-lab
-grade: S
+created: 2026-07-01
+grade: A
 difficulty: 중급
-category: 자동화
+category: 업무
 ai_tools: ["Claude", "Claude Code"]
 sources:
   - https://adu-llm-wiki.vercel.app/?fbclid=PAVERFWASrLkRleHRuA2FlbQIxMABzcnRjBmFwcF9pZA8xMjQwMjQ1NzQyODc0MTQAAafopEyq9qrMijCCDp96qb158X29Agwno0-jPsFSwe4cSeEzyVOwtKtfzy-DHw_aem_s3d4e4EQ4Xs6x0b10NDE6A

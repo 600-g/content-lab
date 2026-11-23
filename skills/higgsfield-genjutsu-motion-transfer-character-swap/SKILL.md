@@ -2,6 +2,7 @@
 name: higgsfield-genjutsu-motion-transfer-character-swap
 description: **Higgsfield Genjutsu Motion Transfer**로 원본 영상의 카메라 워크·안무는 그대로 두고 등장인물만 새 캐릭터로 재캐스팅하거나, **Kling 3.0 Motion Control**로 AI 인물 이미지 한 장에 원본 영상의 움직임을 복제하는 방법과 도구 선택 가이드.
 origin: content-lab
+created: 2026-09-14
 grade: A
 difficulty: 중급
 category: 콘텐츠

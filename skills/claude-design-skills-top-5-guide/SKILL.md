@@ -1,7 +1,8 @@
 ---
 name: claude-design-skills-top-5-guide
-description: AI 가 만든 화면이 싸 보이지 않게 — **Claude Code `/design`** 시안→코드, 디자인 스킬 5종(**frontend-design·taste-skill·playwright-mcp·animate·Figma MCP**) 설치, 이모지를 **Lucide·Phosphor** 등 무료 아이콘 세트로 교체하는 프롬프트까지.
+description: AI 가 만든 화면이 싸 보이지 않게 — **Claude Code `/design`** 시안→코드, 디자인 스킬 상위 5종(**frontend-design·taste-skill·playwright-mcp·animate·Figma MCP**) 설치·활용, 이모지를 **Lucide·Phosphor** 등 무료 아이콘 세트로 교체하는 프롬프트, 그리고 막힌 작업에 맞춰 골라 쓰는 **디자인 역할 42개 카탈로그**(5개 카테고리)까지.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 초급
 category: 디자인
@@ -10,15 +11,17 @@ sources:
   - https://fieldby.notion.site/TOP-5-392d730b3953818184e8c0700d2d7548?pvs=149
   - https://every-ai-guides.vercel.app/posts/bamti-free-icon-sites-5?from=dm&fbclid=PAVERFWAUk-jhleHRuA2FlbQIxMABwZG9mAmZkaWQWUPIylD577BF_RVZaqtiuhtZmwanARnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8MsxXxRuNcdfhkzUnLBaTepV-M9ZugNTtYt_LV43lfdf-wJrwtCr9aemDEV_aem_DWy0zphRxiK19Q42PX1wdw
   - https://app.notion.com/p/design-3c0fd99f0e5f8102ad3ed2294e75c755?source=copy_link
+  - https://yeongseon.kr/archive/f3dcb7349a5d4e6b99d86cecbc9c1d14.html?fbclid=PAVERFWAVQCRFleHRuA2FlbQIxMABwZG9mAmZkaWQWURNiPRE2xM6qApoKj44EBmt1ZFS4hnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0iSCLoBuasWR2sJMokAP3CtVxs1Oh0Il-VBc6pq9R2krtbQ0ZL82biy1QT0_aem_ImNZ6NtBV2pFA_FY4M0V3g
 originals:
   - claude-design-skills-top-5-guide | 클로드 디자인 스킬 5가지 설치 | https://fieldby.notion.site/TOP-5-392d730b3953818184e8c0700d2d7548?pvs=149
   - free-icon-sites-replace-emoji-prompt | 이모지를 무료 아이콘 세트로 교체 | https://every-ai-guides.vercel.app/posts/bamti-free-icon-sites-5?from=dm&fbclid=PAVERFWAUk-jhleHRuA2FlbQIxMABwZG9mAmZkaWQWUPIylD577BF_RVZaqtiuhtZmwanARnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8MsxXxRuNcdfhkzUnLBaTepV-M9ZugNTtYt_LV43lfdf-wJrwtCr9aemDEV_aem_DWy0zphRxiK19Q42PX1wdw
   - claude-code-design-skill | 화면 시안을 코드로 만드는 Claude | https://app.notion.com/p/design-3c0fd99f0e5f8102ad3ed2294e75c755?source=copy_link
+  - claude-design-42-skills-catalog | 디자인 스킬 42개 골라쓰기 | https://yeongseon.kr/archive/f3dcb7349a5d4e6b99d86cecbc9c1d14.html?fbclid=PAVERFWAVQCRFleHRuA2FlbQIxMABwZG9mAmZkaWQWURNiPRE2xM6qApoKj44EBmt1ZFS4hnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0iSCLoBuasWR2sJMokAP3CtVxs1Oh0Il-VBc6pq9R2krtbQ0ZL82biy1QT0_aem_ImNZ6NtBV2pFA_FY4M0V3g
 ---
 
 # AI 화면 고급스럽게 만들기
 
-💡 밋밋한 그라데이션·알약 모양 태그·싸구려 모션·제각각 **이모지 아이콘**을 걷어내는 세 가지 도구 — **`/design` 시안**, **클로드 디자인 스킬 5종**, **무료 아이콘 세트 지정 프롬프트**를 한 흐름으로 묶었습니다.
+💡 밋밋한 그라데이션·알약 모양 태그·싸구려 모션·제각각 **이모지 아이콘**을 걷어내는 도구 — **`/design` 시안**, **클로드 디자인 스킬 상위 5종**, **무료 아이콘 세트 지정 프롬프트**를 한 흐름으로 묶고, 나머지는 **디자인 역할 42개 카탈로그**에서 막힌 작업에 맞는 것 하나만 골라 씁니다.
 
 ## 이게 뭔가요?
 
@@ -28,16 +31,17 @@ originals:
 - 과하거나 타이밍이 어색한, 저렴해 보이는 모션 효과
 - 아이콘을 따로 정해 주지 않으면 ☕·🚀·✨ 같은 **이모지**로 아이콘 자리를 채움 — 이모지는 OS·브라우저마다 모양이 다르고 색감도 제각각이라 화면 전체가 싸 보이는 원인이 됩니다 ('밤티')
 
-이 문서는 이 문제를 단계별로 해결하는 세 가지 방법을 다룹니다.
+이 문서는 이 문제를 단계별로 해결하는 세 가지 방법을 심화로 다루고, 그 밖의 디자인 역할은 전체 카탈로그로 정리합니다.
 
 1. **Claude Code `/design` 스킬** — 앤트로픽(Anthropic)이 2026년 8월 18일 Claude Code 에 추가한 기능입니다. 만들고 싶은 화면을 텍스트로 설명하면 여러 개의 **편집 가능한 시안**을 만들어 주고, 그중 하나를 골라 고친 뒤 **실제 코드로 구현**까지 이어 줍니다. 시안 디자인과 코드 구현을 별도 도구에서 하던 과정을 Claude Code 안에서 한 번에 처리합니다. 현재 **연구 미리보기 단계**이며 Claude Code 의 **Pro, Max, Team, Enterprise 요금제**에서 쓸 수 있습니다.
 2. **클로드 디자인 스킬 5종** — GitHub 에 공개된 스킬 중 에트 매거진이 직접 검토해 즉각적인 효과를 볼 수 있는 다섯 가지를 골랐습니다. 미적 방향 설정(`frontend-design`), 취향 다이얼(`taste-skill`), 스스로 검수하는 눈(`playwright-mcp`), 모션 교정(`animate`), 피그마 시안 반영(`Figma MCP`)입니다. 터미널로 설치하면 약 10분이 걸리며, 터미널이 어려우면 웹/앱에서 ZIP 으로 일부 스킬을 설치할 수 있습니다.
 3. **이모지 → 무료 아이콘 세트 교체** — 쓸 **아이콘 세트를 이름으로 딱 하나 지정**해 주면 화면 전체의 선 굵기와 모양이 한 가지로 맞춰집니다. 무료 오픈소스 아이콘 사이트 다섯 곳(Lucide, Heroicons, Phosphor, Tabler Icons, Iconify)과 바로 쓰는 프롬프트를 담았습니다. Claude, Claude Code 등 화면 코드를 만들어 주는 AI 어디서나 쓸 수 있고, 다섯 사이트 모두 무료 오픈소스라 별도 비용이 없습니다.
+4. **디자인 역할 42개 카탈로그** — 클로드로 화면, 이미지, 인터랙션을 만들 때 참고할 수 있는 42개의 디자인 관련 스킬·개념·연결 도구를 한 번에 정리한 목록입니다. 각 항목은 영문 코드명(예: frontend-design, nano-banana)과 한 줄짜리 한글 설명으로 구성되어 있으며, 프런트엔드·UI, 이미지·그래픽·영상, 제품·인터랙션, 행동·프롬프트, 신뢰·평가 5개 카테고리로 나뉩니다. 42개를 전부 설치하거나 실행하라는 뜻이 아니라, 지금 막힌 작업에 맞는 항목 하나부터 골라서 적용하는 색인입니다. 위 상위 5종 중 `frontend-design`·`taste-skill`·`animate`·`playwright-mcp`·Figma 연결은 이 카탈로그에도 들어 있으며, 이 문서에서는 설치 명령까지 심화로 다룹니다. 나머지 항목은 프롬프트 전문이나 코드 없이 "이런 역할이 있다"는 지도 역할을 합니다.
 
 ### 비용
 
 - 💰 **유료 필요**: 클로드 코드 자체는 무료 프로그램이지만, 스킬을 구동하기 위한 클로드 코드 계정은 Pro 이상 유료 구독 또는 API 크레딧이 필요합니다. `/design` 은 Pro, Max, Team, Enterprise 요금제 전용이며 무료 요금제에서는 지원되지 않습니다.
-- ✅ **무료 대안**: 무료 클로드 계정 사용자도 웹/앱 ZIP 업로드 방법(아래 방법 3)으로 `frontend-design`·`taste-skill`·`animate` 를 쓸 수 있습니다. 아이콘 교체 프롬프트는 Claude Max 가 없어도 Gemini·ChatGPT 무료 플랜에 같은 프롬프트를 넣어 쓸 수 있습니다.
+- ✅ **무료 대안**: 무료 클로드 계정 사용자도 웹/앱 ZIP 업로드 방법(아래 방법 3)으로 `frontend-design`·`taste-skill`·`animate` 를 쓸 수 있습니다. 아이콘 교체 프롬프트는 Claude Max 가 없어도 Gemini·ChatGPT 무료 플랜에 같은 프롬프트를 넣어 쓸 수 있습니다. 42개 카탈로그의 개념(역할 분리, 톤 조정, 단계별 요청 등)도 Claude 무료 플랜 또는 Gemini, ChatGPT 등으로 똑같이 적용할 수 있습니다 (고급 기능·대량 작업은 Claude Max 권장).
 
 ## 따라하기
 
@@ -50,6 +54,7 @@ originals:
 | 터미널 없이 claude.ai 웹/데스크톱 앱에서 쓰고 싶다 | 방법 3. 웹/앱 ZIP 업로드 (①·②·④ 스킬만) | 무료 플랜 포함 전 플랜 |
 | 이미 만든 화면에 이모지가 박혀 있다 / 새 화면에 이모지가 안 들어가게 하고 싶다 | 방법 4. 아이콘 세트 지정 프롬프트 | 어떤 AI 든 가능, 비용 0원 |
 | 피그마 시안이 이미 있다 | 방법 2 의 ⑤ `Figma MCP` | 피그마 개인 액세스 토큰 |
+| 이미지·영상·발표 자료·대화 흐름·품질 기준 등 위 5종 밖의 작업에서 막혔다 | 방법 5. 디자인 역할 42개 카탈로그에서 하나 고르기 | 어떤 AI 든 가능 (고급·대량 작업은 Claude Max 권장) |
 
 여러 개를 함께 쓴다면 맨 아래 **추천 루틴**을 따르세요.
 
@@ -248,6 +253,91 @@ claude mcp add figma -s user -- npx figma-developer-mcp --figma-api-key=[피그�
 
 성공하면 화면의 이모지가 사라지고 같은 굵기의 선 아이콘으로 통일됩니다. 두 번째 프롬프트는 마지막에 사용한 아이콘 이름 목록도 함께 받아 검수하기 편합니다.
 
+### 방법 5. 디자인 역할 42개 카탈로그에서 골라 쓰기
+
+42개를 동시에 다 쓰는 게 아니라, 지금 막힌 작업 하나에 맞는 역할을 골라 작은 결과부터 만드는 순서입니다.
+
+1. **항목 분류 확인하기** — 아래 5개 카테고리 중 지금 하려는 작업과 가장 가까운 카테고리를 먼저 고릅니다.
+2. **목적·독자·입력·출력 조건 정하기** — 무엇을 왜 만드는지, 누가 볼지, 입력값과 완성 기준을 먼저 적습니다.
+3. **역할 하나 선택해 작은 결과부터 만들기** — 42개 중 지금 작업에 맞는 역할 하나를 고르고, 전체가 아니라 작은 단위 결과물부터 만들어 봅니다.
+4. **정확성·가독성·동작·완료 기준 확인하기** — 실제 결과물에서 이 네 가지를 직접 체크합니다.
+5. **문제 있는 부분만 수정하고 정리하기** — 수정은 발견된 문제 부분만 하고, 결과 링크와 남은 작업을 메모로 남깁니다.
+
+#### 상위 5종과 겹치는 항목 — 심화 절로 가기
+
+| 카탈로그 항목 | 이 문서의 심화 절 |
+|---|---|
+| 1. frontend-design · 시각 방향 | 방법 2 ① `frontend-design` (설치 명령·사용 예시) |
+| 3. taste-skill · 스타일 일관성 | 방법 2 ② `taste-skill` (`design-taste-frontend`) |
+| 4. animate · 미세한 움직임 | 방법 2 ④ `animate` |
+| 5. design-motion · 모션 점검 | 방법 2 ④ `animate` 와 함께 (모션 다듬기) |
+| 7. figma-implement · 디자인 구현 / 22. figma-mcp · 디자인 연결 | 방법 2 ⑤ `Figma MCP` |
+| 8. playwright-mcp · 브라우저 확인 | 방법 2 ③ `playwright-mcp` |
+
+그 밖의 항목은 이름과 한 줄 설명만 있으므로, 역할명을 참고해 요청문을 직접 씁니다 (아래 활용 예시 참고).
+
+#### 프런트엔드·UI (10개)
+```
+1. frontend-design · 시각 방향
+2. impeccable · 화면 개선
+3. taste-skill · 스타일 일관성
+4. animate · 미세한 움직임
+5. design-motion · 모션 점검
+6. theme-factory · 테마 구성
+7. figma-implement · 디자인 구현
+8. playwright-mcp · 브라우저 확인
+9. brandkit · 브랜드 보드
+10. designer-skills · 개발 전달
+```
+
+#### 이미지·그래픽·영상 (8개)
+```
+11. nano-banana · 이미지 생성
+12. banana-claude · 이미지 요청문
+13. canvas-design · 정적 시각물
+14. algorithmic-art · 규칙형 그래픽
+15. remotion-superpowers · 코드 기반 영상
+16. claude-remotion · 영상 타이밍
+17. blender-motion · 3D 장면
+18. ae-motion · 편집 앱 자동화
+```
+
+#### 제품·인터랙션 (10개)
+```
+19. hi-fi-mockups · 화면 목업
+20. brandkit-sync · 브랜드 적용
+21. slide-decks · 발표 자료
+22. figma-mcp · 디자인 연결
+23. token-budgets · 문맥 관리
+24. turn-repair · 대화 복구
+25. generative-ui · 상황별 화면
+26. progressive-reveal · 정보 공개 순서
+27. frustration-checks · 오류와 복구
+28. feedback-loops · 피드백 반영
+```
+
+#### 행동·프롬프트 (8개)
+```
+29. system-structure · 요청 구조
+30. persona-architecture · 역할과 설명 방식
+31. tone-calibration · 문장 톤
+32. emotional-design · 불편 상황 안내
+33. template-design · 반복 요청문
+34. few-shot-patterns · 좋은 예시
+35. chain-of-thought · 판단 근거
+36. constraint-spec · 출력 조건
+```
+
+#### 신뢰·평가 (6개)
+```
+37. guardrails · 작업 경계
+38. trust-calibration · 근거 수준
+39. transparency-patterns · 상태 설명
+40. quality-rubrics · 품질 기준
+41. task-decomposition · 작업 분해
+42. handoff-protocols · 인계
+```
+
 ### ⭐ 추천 루틴 — 이 순서로 쌓으세요
 
 1. 방향이 없다면 `/design` 으로 시안 여러 개를 보고 하나를 골라 고친 뒤 "이 안으로 만들어 줘"로 구현합니다. 피그마 시안이 있다면 대신 `Figma MCP` 로 시작합니다.
@@ -255,6 +345,7 @@ claude mcp add figma -s user -- npx figma-developer-mcp --figma-api-key=[피그�
 3. 아이콘 세트를 하나 지정해 이모지를 걷어냅니다 (방법 4).
 4. `animate` 로 모션을 다듬습니다.
 5. `playwright-mcp` 로 클로드가 결과물을 브라우저에서 직접 검수하고 고치게 합니다.
+6. 그래도 막힌 부분(이미지·발표 자료·오류 안내·품질 기준 등)은 방법 5 카탈로그에서 역할 1~2개만 골라 보완합니다.
 
 ### 마무리 점검 체크리스트
 
@@ -287,6 +378,15 @@ claude mcp add figma -s user -- npx figma-developer-mcp --figma-api-key=[피그�
 - **처음부터 이모지 없는 화면**: 서비스 한 줄 설명과 함께 방법 4 의 두 번째 프롬프트 입력 → Phosphor Regular 굵기 아이콘만 쓴 랜딩 페이지가 나오고, 마지막에 아이콘별 사용 이름 목록이 붙습니다.
 - **테일윈드 화면**: 테일윈드 CSS 로 만든 화면이라면 프롬프트의 세트 이름만 `Heroicons` 로 바꾸고 스타일(Outline 등)을 함께 지정합니다.
 - **피그마 시안 구현**: "[피그마 파일 링크] 이 시안 그대로 코드로 만들어줘. 간격이랑 색상 최대한 똑같이."
+- **카탈로그 역할 여러 개를 한 요청에**: 입문자용 소개 페이지를 만들어야 할 때, 아래처럼 요청합니다.
+
+```
+입문자용 소개 페이지를 만들어줘. 핵심 행동은 신청하기야. 제목·혜택·대상·신청 안내를 넣고, 작은 화면과 입력 오류까지 확인해줘.
+```
+
+  → 이 요청 하나로 **frontend-design**(시각 방향) + **constraint-spec**(출력 조건) + **frustration-checks**(오류와 복구) 세 역할이 동시에 적용된 결과를 받을 수 있습니다.
+- **어색한 모션만 좁혀서**: 목록에서 **design-motion**(모션 점검) 또는 **animate**(미세한 움직임) 항목만 골라 "이 버튼 클릭 애니메이션이 너무 급작스러워, 더 자연스럽게 다듬어줘" 식으로 좁혀서 요청합니다.
+- **브랜드 적용 2단계**: **brandkit**(브랜드 보드)으로 기준을 먼저 잡고 **brandkit-sync**(브랜드 적용)로 실제 화면에 반영하는 순서로 두 항목을 이어서 씁니다.
 
 ## 💡 아이디어
 
@@ -304,6 +404,8 @@ claude mcp add figma -s user -- npx figma-developer-mcp --figma-api-key=[피그�
 - **아이콘 세트는 하나만**: 한 화면에 여러 세트를 섞으면 선 굵기가 달라져 다시 어수선해 보입니다.
 - **아이콘만으로는 부족**: 아이콘만 바꿔도 인상이 크게 달라지지만 **색·글꼴·여백**은 따로 다듬어야 합니다 (`frontend-design`·`taste-skill` 로 보완).
 - **라이선스 확인**: 아이콘 라이선스와 개수는 2026년 9월 25일 각 공식 페이지를 직접 열어 본 내용 기준이며 이후 달라질 수 있습니다. Iconify 의 개별 세트는 라이선스가 서로 다르니 쓰기 전에 세트 페이지에서 확인하세요.
+- **42개 카탈로그는 이름·한 줄 설명만**: 상위 5종(설치 명령 있음)을 뺀 나머지 역할에는 완전한 프롬프트 원문이나 코드가 포함되어 있지 않습니다. 실제 적용 시에는 역할명을 참고해 직접 요청문을 작성해야 합니다.
+- **카탈로그를 한꺼번에 쓰지 말 것**: 42개를 동시에 다 쓰려고 하면 오히려 작업이 늘어집니다. 지금 막힌 작업 하나에 맞는 항목 1~2개만 골라 쓰는 것이 원칙입니다.
 - **공식 참고 자료**: Lucide(아이콘 검색), Heroicons(Tailwind CSS 제작팀 아이콘), Phosphor(여섯 굵기 아이콘), Tabler Icons(MIT 라이선스 아이콘), Iconify(아이콘 세트 통합 검색) 각 공식 사이트.
 
 ## 출처
@@ -311,13 +413,15 @@ claude mcp add figma -s user -- npx figma-developer-mcp --figma-api-key=[피그�
 - [https://fieldby.notion.site/TOP-5-392d730b3953818184e8c0700d2d7548?pvs=149](https://fieldby.notion.site/TOP-5-392d730b3953818184e8c0700d2d7548?pvs=149)
 - [https://every-ai-guides.vercel.app/posts/bamti-free-icon-sites-5?from=dm&fbclid=PAVERFWAUk-jhleHRuA2FlbQIxMABwZG9mAmZkaWQWUPIylD577BF_RVZaqtiuhtZmwanARnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8MsxXxRuNcdfhkzUnLBaTepV-M9ZugNTtYt_LV43lfdf-wJrwtCr9aemDEV_aem_DWy0zphRxiK19Q42PX1wdw](https://every-ai-guides.vercel.app/posts/bamti-free-icon-sites-5?from=dm&fbclid=PAVERFWAUk-jhleHRuA2FlbQIxMABwZG9mAmZkaWQWUPIylD577BF_RVZaqtiuhtZmwanARnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8MsxXxRuNcdfhkzUnLBaTepV-M9ZugNTtYt_LV43lfdf-wJrwtCr9aemDEV_aem_DWy0zphRxiK19Q42PX1wdw)
 - [https://app.notion.com/p/design-3c0fd99f0e5f8102ad3ed2294e75c755?source=copy_link](https://app.notion.com/p/design-3c0fd99f0e5f8102ad3ed2294e75c755?source=copy_link)
+- [https://yeongseon.kr/archive/f3dcb7349a5d4e6b99d86cecbc9c1d14.html?fbclid=PAVERFWAVQCRFleHRuA2FlbQIxMABwZG9mAmZkaWQWURNiPRE2xM6qApoKj44EBmt1ZFS4hnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0iSCLoBuasWR2sJMokAP3CtVxs1Oh0Il-VBc6pq9R2krtbQ0ZL82biy1QT0_aem_ImNZ6NtBV2pFA_FY4M0V3g](https://yeongseon.kr/archive/f3dcb7349a5d4e6b99d86cecbc9c1d14.html?fbclid=PAVERFWAVQCRFleHRuA2FlbQIxMABwZG9mAmZkaWQWURNiPRE2xM6qApoKj44EBmt1ZFS4hnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0iSCLoBuasWR2sJMokAP3CtVxs1Oh0Il-VBc6pq9R2krtbQ0ZL82biy1QT0_aem_ImNZ6NtBV2pFA_FY4M0V3g)
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 3개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 4개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
 | 클로드 디자인 스킬 5가지 설치 | `claude-design-skills-top-5-guide` | [fieldby.notion.site](https://fieldby.notion.site/TOP-5-392d730b3953818184e8c0700d2d7548?pvs=149) |
 | 이모지를 무료 아이콘 세트로 교체 | `free-icon-sites-replace-emoji-prompt` | [every-ai-guides.vercel.app](https://every-ai-guides.vercel.app/posts/bamti-free-icon-sites-5?from=dm&fbclid=PAVERFWAUk-jhleHRuA2FlbQIxMABwZG9mAmZkaWQWUPIylD577BF_RVZaqtiuhtZmwanARnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8MsxXxRuNcdfhkzUnLBaTepV-M9ZugNTtYt_LV43lfdf-wJrwtCr9aemDEV_aem_DWy0zphRxiK19Q42PX1wdw) |
 | 화면 시안을 코드로 만드는 Claude | `claude-code-design-skill` | [app.notion.com](https://app.notion.com/p/design-3c0fd99f0e5f8102ad3ed2294e75c755?source=copy_link) |
+| 디자인 스킬 42개 골라쓰기 | `claude-design-42-skills-catalog` | [yeongseon.kr](https://yeongseon.kr/archive/f3dcb7349a5d4e6b99d86cecbc9c1d14.html?fbclid=PAVERFWAVQCRFleHRuA2FlbQIxMABwZG9mAmZkaWQWURNiPRE2xM6qApoKj44EBmt1ZFS4hnNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp0iSCLoBuasWR2sJMokAP3CtVxs1Oh0Il-VBc6pq9R2krtbQ0ZL82biy1QT0_aem_ImNZ6NtBV2pFA_FY4M0V3g) |

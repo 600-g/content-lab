@@ -2,9 +2,10 @@
 name: claude-code-skill-finder
 description: 내 작업에 딱 맞는 **Claude 스킬**을 효율적으로 찾고, 설치 전 **신뢰도를 검증**하여 안전하게 활용하는 가이드입니다.
 origin: content-lab
+created: 2026-07-01
 grade: S
 difficulty: 초급
-category: 프롬프트
+category: 개발
 ai_tools: ["Claude", "Claude Code"]
 sources:
   - https://abounding-helmet-0e4.notion.site/38e73c7b15ad81a09d97d673db5b9979?pvs=149

@@ -2,6 +2,7 @@
 name: dynamic-workflows
 description: **Claude Code**에 큰 작업을 자율·병렬로 맡기는 법 — 병렬(그래프)로 쪼갤지 정하는 12가지 판단 기준, 수십~수백 에이전트를 돌리는 **다이내믹 워크플로우(/workflows)**, 조건 달성까지 반복하는 **/goal**, 여러 세션을 보는 **Agent View(claude agents)**.
 origin: content-lab
+created: 2026-06-12
 grade: S
 difficulty: 중급
 category: 자동화

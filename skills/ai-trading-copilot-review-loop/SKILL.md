@@ -2,6 +2,7 @@
 name: ai-trading-copilot-review-loop
 description: 이 스킬은 **클로드 코드**와 **GPT-6 아스트라**를 붙여 「주문은 사람이, 검토는 AI가」 하는 매매 계획 검토 파이프라인을 6개 프롬프트로 구축하는 스킬입니다. AI는 시장 자료를 정리해 **승인/관망/기각**으로만 정리하고, 실제 주문은 절대 자동으로 넣지 않습니다.
 origin: content-lab
+created: 2026-10-05
 grade: S
 difficulty: 중급
 category: 자동화

@@ -2,6 +2,7 @@
 name: jarvis-clap-trigger
 description: 파이썬 없이 **간단한 복사/붙여넣기**로 스피커에서 **자비스가 응답**하는 스킬입니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 초급
 category: 자동화

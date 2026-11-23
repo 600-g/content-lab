@@ -2,6 +2,7 @@
 name: ltx-2-5-local-video-generation
 description: 이 스킬은 구독료 없이 **내 컴퓨터 GPU**에서 LTX 2.5 모델을 돌려 영상을 무제한으로 뽑는 방법입니다. 가중치 다운로드부터 첫 영상 생성 명령어, 메모리 부족 대처법까지 그대로 따라 하면 됩니다.
 origin: content-lab
+created: 2026-09-18
 grade: S
 difficulty: 고급
 category: 콘텐츠

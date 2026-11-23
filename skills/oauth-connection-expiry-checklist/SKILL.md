@@ -2,6 +2,7 @@
 name: oauth-connection-expiry-checklist
 description: 이 스킬은 Gmail 같은 구글 OAuth 연결이 갑자기 끊겨 자동화가 멈췄을 때, **만료 조건 6가지**를 확인하고 **5단계 순서**로 복구한 뒤, 0건이어도 알림이 오는 **침묵 실패 방지 장치**까지 붙이는 스킬입니다.
 origin: content-lab
+created: 2026-09-20
 grade: A
 difficulty: 중급
 category: 자동화

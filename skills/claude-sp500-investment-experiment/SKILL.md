@@ -2,9 +2,10 @@
 name: claude-sp500-investment-experiment
 description: 이 스킬은 **Claude**가 사람이 만든 투자 규칙 위에서 리서치·종목 선택을 맡고, **Autopilot**이 실제 거래를 복제 실행하는 방식으로 S&P 500 대비 초과 수익(+19.04%, 약 5개월)을 낸 외부 AI 투자 실험 사례를 정리한 스킬입니다.
 origin: content-lab
+created: 2026-09-16
 grade: C
 difficulty: 초급
-category: 기타
+category: 업무
 ai_tools: ["Claude"]
 sources:
   - https://rounded-fossa-8ea.notion.site/AI-Brief-Claude-S-P-500-3b45142006a680969403c8a7b3783b59?pvs=149

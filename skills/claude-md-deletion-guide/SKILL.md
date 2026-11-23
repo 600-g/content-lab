@@ -2,6 +2,7 @@
 name: claude-md-deletion-guide
 description: **Claude Code**의 **CLAUDE.md**(직접 쓰는 운영 매뉴얼)와 **MEMORY.md**(자동 메모리, 첫 200줄만 로드)를 짧고 최신으로 유지하는 법 — 지침 Ablation(전부 지우고 반복 실패만 한 줄씩 복원), 200줄 법칙·토픽 파일 분리, 월 1회 점검.
 origin: content-lab
+created: 2026-08-20
 grade: A
 difficulty: 중급
 category: 개발

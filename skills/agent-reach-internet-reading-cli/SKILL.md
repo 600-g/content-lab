@@ -2,9 +2,10 @@
 name: agent-reach-internet-reading-cli
 description: 이 스킬은 **Agent Reach**라는 오픈소스 CLI를 한 줄 명령으로 설치해, 클로드 같은 AI 에이전트가 유튜브 자막·깃허브·레딧·X·링크드인·팟캐스트를 **API 비용 없이** 직접 읽게 만드는 스킬입니다.
 origin: content-lab
+created: 2026-09-18
 grade: S
 difficulty: 초급
-category: 자동화
+category: 개발
 ai_tools: ["Claude", "Claude Code", "도구무관"]
 sources:
   - https://wandering-mile-86e.notion.site/3ce98dec8eed81b38a5ffe5dec478a39?pvs=149

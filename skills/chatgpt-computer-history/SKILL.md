@@ -2,6 +2,7 @@
 name: chatgpt-computer-history
 description: ChatGPT 데스크톱 앱에 내 화면·작업 맥락을 넘기는 두 기능 — 양쪽 Command/Alt 로 지금 창을 이미지+텍스트로 보내는 **Appshots**, 앱 사용 이벤트를 로컬에 기록해 맥락을 기억하는 **Computer History** — 의 설정·권한·저장 위치·삭제법을 정리했습니다.
 origin: content-lab
+created: 2026-09-14
 grade: A
 difficulty: 초급
 category: 업무

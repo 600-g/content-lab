@@ -2,6 +2,7 @@
 name: loop-engineering-ai
 description: 이 스킬은 반복 업무를 AI에게 매번 시키지 않고 **트리거·액션·정지조건**만 정해 스스로 돌게 만드는 **루프 엔지니어링** 사고법을 정리한 스킬입니다. 여기에 **검증자·기억·관찰(롤백)** 3요소를 더한 '6요소'로 폭주 없이 안전하게 자동화합니다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 초급
 category: 자동화

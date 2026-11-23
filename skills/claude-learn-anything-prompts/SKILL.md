@@ -2,6 +2,7 @@
 name: claude-learn-anything-prompts
 description: **Claude**를 개인 과외 선생님처럼 써서 학습 로드맵·기초→중급→심화 **단계별 비유 설명**·이해도 퀴즈·책 요약·오답 분석·무료 자료 큐레이션·**소크라테스식 튜터링**까지 처리하는 8종 복붙 프롬프트 팩입니다.
 origin: content-lab
+created: 2026-09-16
 grade: S
 difficulty: 초급
 category: 프롬프트

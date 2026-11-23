@@ -2,6 +2,7 @@
 name: claude-codex-battery-menubar
 description: Claude Code·Codex 사용량 한도와 작업 상태를 화면에 늘 띄워 두는 가이드. **claude-codex-battery** 로 macOS 메뉴바·Windows 트레이·Linux 터미널에 배터리 아이콘을 띄우고, **/statusline** 으로 Claude Code 하단에 폴더·브랜치·모델·컨텍스트·5시간 한도를 표시한다.
 origin: content-lab
+created: 2026-09-16
 grade: S
 difficulty: 초급
 category: 개발

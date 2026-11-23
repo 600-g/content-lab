@@ -2,6 +2,7 @@
 name: context-rich-prompting
 description: "넌 전문가야" 같은 역할 지정 대신 **상황·목적·독자·형식·제약** 5요소를 담은 복붙 템플릿으로 AI 답변을 현실에 맞게 만드는 프롬프트 원리입니다. Claude·GPT·Gemini 어디서나 통하며, 마케팅·창업 검증처럼 제약이 큰 비즈니스 질문에 특히 효과적입니다.
 origin: content-lab
+created: 2026-05-15
 grade: S
 difficulty: 중급
 category: 프롬프트

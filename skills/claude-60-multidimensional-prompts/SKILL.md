@@ -2,6 +2,7 @@
 name: claude-60-multidimensional-prompts
 description: 학습·업무·글쓰기·리서치·수익화·퍼스널 브랜딩·사고력·관계 8개 카테고리의 **복붙 만능 프롬프트 60여 종**과 **회의록 요약(결정·액션·미결)** 완성형 프롬프트 모음입니다. `[ ]` 안만 채워 **Claude**·ChatGPT·Gemini에 바로 붙여넣으면 됩니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 초급
 category: 프롬프트

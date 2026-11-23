@@ -2,6 +2,7 @@
 name: apple-design-resources-mockup-download
 description: 이 스킬은 **애플 공식 홈페이지**에서 **아이폰, 맥북 등 애플 제품의 고품질 목업 파일**을 무료로 다운로드하는 방법을 안내하는 스킬입니다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 초급
 category: 디자인

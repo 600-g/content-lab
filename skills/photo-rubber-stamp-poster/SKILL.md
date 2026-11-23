@@ -1,7 +1,9 @@
 ---
 name: photo-rubber-stamp-poster
-description: 사진 한 장을 **ChatGPT·Gemini** 이미지 생성에 올리고 프롬프트를 붙여넣어 **러버 스탬프 여행 포스터·크레용 그림일기 포스터·미니멀 포스터·플레이리스트 배경화면·'사랑이 잘' 앨범커버**로 바꾸는 스타일별 프롬프트 팩입니다.
+description: 사진 한 장을 **ChatGPT·Gemini** 이미지 생성에 올리고 프롬프트를 붙여넣어 원본 사진은 보존한 채 **러버 스탬프 여행 포스터(3비율)·크레용 그림일기(4비율)·미니멀 포스터·플레이리스트 배경화면·'사랑이 잘' 커플 앨범커버**로 바꾸는 프롬프트 팩. 스타일·비율 선택표, 장소명·문구·곡 목록 [변수] 줄과 채운 예시, 얼굴 보존·한글 글씨·시리즈 일관성 보강 줄, 증상별 처방 포함.
 origin: content-lab
+created: 2026-09-14
+refreshed: 2026-11-23
 grade: S
 difficulty: 중급
 category: 디자인
@@ -68,6 +70,10 @@ originals:
 | 플레이리스트 배경화면 | 밝은 버전 | 세로 9:16 · 원본 배경 유지 + 카드 4개 | 인물 사진, 폰 배경화면·프로필 | 1장 (+앨범커버 이미지 선택) |
 | 플레이리스트 배경화면 | 어두운톤 버전 | 시네마틱 · 카드가 인물 앞뒤로 겹침 | 분위기 있는 인물 사진, 음악 추천 이미지 | 1장 |
 | '사랑이 잘' 앨범커버 | — | 세로 4:5 (1080×1350) · 2x2 4컷 | 선명한 정면 얼굴 사진 2장(여성·남성) | 3장 |
+
+**어디서:** ChatGPT 또는 Gemini 의 이미지 생성 대화(사진 첨부 + 프롬프트). **비율:** 각 프롬프트 안에 4:3·3:4·9:16·4:5 가 이미 박혀 있어 따로 지정하지 않습니다 — 원하는 비율의 버전을 고르는 것이 곧 비율 지정입니다.
+
+비슷한 스킬: 사진을 **게임 캐릭터**로 다시 그리려면 `pokemon-trainer-card-generator`, **실사 프로필·헤어 진단**은 `chatgpt-selfie-slash-commands-pack`, 손글씨 메모로 **가게 홍보** 사진을 만들려면 `product-soft-sell-visual-content-generation`.
 
 **사진 고르는 기준 (공통)**
 
@@ -190,6 +196,20 @@ Avoid: Obvious central dividing lines, circular seals, Chinese red stamps, posta
 
 **글씨 직접 지정:** 프롬프트 끝에 "장소는 'Seongsu, Seoul', 번호는 3, 연도는 2024로 적어줘" 같은 한 줄을 덧붙이면 반영됩니다. 시리즈로 모을 때는 "No. 002로 해줘"처럼 번호만 지정해 일관된 넘버링을 만듭니다.
 
+영어로 붙이면 더 정확합니다 (변수 줄 — 원문 블록 끝에 덧붙임):
+
+```
+Use exactly this text: location "[장소 영문명]", "No. [번호]", keywords "[키워드1] / [키워드2] / [키워드3]", year "[연도]". Spell every word exactly as given.
+```
+
+채운 예시:
+
+```
+Use exactly this text: location "Jeju, Korea", "No. 007", keywords "Basalt / Wind / Tangerine", year "2025". Spell every word exactly as given.
+```
+
+- 도장 글씨는 원문 설계상 **영문 타자기 서체**입니다. 한글 장소명을 넣고 싶으면 `Add the Korean name "[제주]" in small typewriter-style lettering under the English name, exactly as written.` 을 덧붙이되, 2~4글자로 짧게 둡니다(긴 한글일수록 깨지기 쉬움).
+
 ### 2. 크레용 그림일기 포스터
 
 업로드한 사진은 그대로 두고, 반대쪽 크라프트지 위에 파스텔 크레용으로 그린 작은 손그림·종이 콜라주 조각·타자기 글씨 몇 줄을 얹어 "그림일기 포스터" 한 장으로 완성합니다. 원본 인물·풍경·반려동물의 형태는 보존하고, 반대편에는 사진의 감정과 분위기만 추출한 미니멀한 삽화를 배치합니다.
@@ -269,7 +289,13 @@ FINAL STYLE: tactile paper texture, pastel crayon doodles, restrained material c
 AVOID: literal object-by-object tracing, excessive detail, dense outlines, merged subject/background, overly filled compositions, realistic illustration, smooth vector graphics, excessive decoration, childish templates, 3D effects, glossy commercial design, and generic advertising-poster styling.
 ```
 
-**문구 직접 지정:** 문구는 매번 달라집니다. 고정 문구를 원하면 프롬프트 끝에 `Use the phrase 'Good days ahead' as the typewriter text as` 처럼 한 줄을 덧붙입니다. AI가 지어내는 대신 지정한 문구가 종이에 찍힙니다.
+**문구 직접 지정:** 문구는 매번 달라집니다. 고정 문구를 원하면 프롬프트 끝에 `Use the phrase 'Good days ahead' as the typewriter text as` 처럼 한 줄을 덧붙입니다. AI가 지어내는 대신 지정한 문구가 종이에 찍힙니다. (원문 예시 문장은 끝이 `as` 로 끊겨 있습니다 — 아래 변수 줄처럼 완결된 문장으로 쓰는 편이 안전합니다.)
+
+```
+Use only these phrases as the typewriter text, exactly as written: "[문구1]", "[문구2]". No other text.
+```
+
+채운 예시: `Use only these phrases as the typewriter text, exactly as written: "Good days ahead", "slow sunday". No other text.`
 
 ### 3. 미니멀 디자인 포스터
 
@@ -280,6 +306,14 @@ For each photo I upload, create a separate high-end minimalist design poster ind
 ```
 
 **다듬기:** 결과가 원하는 방향이 아니면 색상 팔레트, 라인 스타일, 제목 추가 여부 같은 부분을 고쳐 다시 요청하거나 다른 사진으로 시도합니다.
+
+제목·연도를 정하려면 (변수 줄):
+
+```
+Title text: "[영문 제목]", small subtitle "[장소 또는 작품명]", year "[연도]". Spell exactly as given, no other text.
+```
+
+채운 예시: `Title text: "QUIET HOURS", small subtitle "Seongsu, Seoul", year "2025". Spell exactly as given, no other text.`
 
 ### 4. 플레이리스트 배경화면
 
@@ -293,6 +327,13 @@ For each photo I upload, create a separate high-end minimalist design poster ind
 1. 인물 사진을 업로드합니다.
 2. 버전을 골라 프롬프트를 붙여넣습니다.
 3. 곡 정보를 바꿉니다. 밝은 버전은 카드별로 지정된 4곡을, 어두운톤 버전은 `[your songs]` 뒤의 곡 목록을 원하는 곡으로 고칩니다. **'제목 — 아티스트' 형식은 반드시 유지**해야 AI가 정확히 인식합니다.
+
+   | 원문 표현 (밝은 버전) | 변수 | 채운 예시 |
+   |---|---|---|
+   | `"Espresso" — Sabrina Carpenter` 외 3줄 | `"[곡 제목]" — [아티스트]` × 4 | `"Supernova" — aespa`, `"Ditto" — NewJeans`, `"Love wins all" — IU`, `"Hype Boy" — NewJeans` |
+   | (어두운톤) `century, rottweiler, …` | `[곡 제목1], [곡 제목2], …` | `Ditto, Hype Boy, Supernova` |
+
+   한글 곡명은 깨지기 쉬우니 공식 영문 표기가 있으면 영문으로 씁니다.
 4. 앨범 커버까지 정확히 넣고 싶으면 해당 앨범 커버 이미지를 함께 첨부합니다. 밝은 버전 프롬프트는 첨부된 앨범커버 레퍼런스를 그대로 쓰라고 지시합니다.
 5. 생성 후 만족스럽지 않으면 곡 정보·카드 개수·배경 유지 여부를 고쳐 다시 생성합니다.
 
@@ -339,6 +380,17 @@ Use the uploaded photos as fixed identity references: Image 2 = the WOMAN\'s fac
 | '사랑이 잘' 글씨가 깨져요 | 세로 손글씨 타이포로 우측 하단에 배치되도록 강조하고, 다른 텍스트·로고는 넣지 마세요. |
 | 얼굴이 뭉개져요 | 원본 얼굴 사진을 선명한 정면으로 바꿔 다시 시도하세요. |
 
+### 보강 한 줄 — 모든 스타일 공통
+
+> 아래 줄들은 원문에 없는 **일반적인 이미지 프롬프트 요령**입니다. 원문 블록 끝에 필요한 것만 붙입니다.
+
+| 목적 | 덧붙일 한 줄 |
+|---|---|
+| 사진 속 인물 얼굴 보존 (포스터류) | `The person in the photo area must stay pixel-faithful: same face, expression, skin tone and body. Do not repaint, beautify or replace the person.` |
+| 해상도 | `High resolution, print quality. Keep the photo area sharp.` |
+| 한글을 꼭 넣어야 할 때 | `Korean text exactly as written: "[문구]" — short, clean, correctly formed Hangul. No other Korean text.` (2~6글자 권장, 길면 영문으로) |
+| 시리즈 일관성 (여행지별 연작) | 같은 대화에서 다음 사진을 올리고 `Same layout, paper texture, ink style, font and spacing as the previous poster. Only the photo and text change. No. [다음 번호].` |
+
 ### 결과 점검과 트러블슈팅
 
 | 증상 | 원인 | 해결 |
@@ -351,6 +403,11 @@ Use the uploaded photos as fixed identity references: Image 2 = the WOMAN\'s fac
 | 카드가 얼굴·손을 가림 (배경화면) | 카드 수를 늘림 | 밝은 버전은 4개가 안정적인 구도이니 그대로 유지 |
 | 곡 제목이 틀리게 나옴 | 형식 깨짐 | '제목 — 아티스트' 형식 유지, 필요하면 앨범커버 이미지 첨부 |
 | 원하는 결과와 거리가 멂 | AI 해석 차이, 도구·버전별 성능 차이 | 같은 프롬프트로 재생성하거나 해당 부분만 고쳐 재요청, 다른 사진으로 시도 |
+| 사진 속 인물 얼굴이 바뀜 (포스터류) | 사진 영역까지 다시 그림 | 보강 줄 "사진 속 인물 얼굴 보존" 추가. 같은 대화에서 `사진 영역은 원본 그대로 되돌리고 종이 쪽만 다시 만들어줘` |
+| 비율이 지정과 다름 | 도구가 그 비율을 그대로 지원하지 않거나 무시 | `Final canvas must be exactly [3:4] [portrait].` 재요청. 그래도 다르면 가장 가까운 비율 결과를 받아 직접 크롭 |
+| 경계선이 또렷하게 생김 | 반반 레이아웃을 선으로 해석 | `No visible dividing line between the photo and the paper; blend naturally.` |
+| 도장이 너무 크게·일러스트처럼 나옴 (러버 스탬프) | 도장 크기 지시 약화 | `The stamp must stay small: about one third of the paper area height, with wide empty margins.` |
+| 시리즈마다 톤이 달라짐 | 매번 새 대화 | 같은 대화에서 이어 만들기 + 보강 줄 "시리즈 일관성", 앞 결과물을 같이 첨부 |
 
 ## 활용 예시
 

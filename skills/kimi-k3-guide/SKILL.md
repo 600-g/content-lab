@@ -2,6 +2,7 @@
 name: kimi-k3-guide
 description: AI 모델 **K3**를 제대로 활용하는 방법을 안내하는 스킬입니다. 설정부터 결과 향상을 위한 요청법, 다양한 강점별 프롬프트 활용법을 포함합니다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 초급
 category: 프롬프트

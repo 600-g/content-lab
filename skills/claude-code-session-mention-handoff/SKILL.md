@@ -2,9 +2,10 @@
 name: claude-code-session-mention-handoff
 description: **Claude Code** 2.1.224+ 에서 열려 있는 다른 세션에 `@세션이름` 멘션이나 "옆 창에 물어봐줘" 같은 자연어로 작업 내용을 인계하는 법 — `-n`·`/rename` 이름 짓기, 창 제목(customTitle)과 멘션 주소(agentName)가 어긋나 조용히 오배송되는 함정과 해결.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 중급
-category: 자동화
+category: 개발
 ai_tools: ["Claude", "Claude Code"]
 sources:
   - https://app.notion.com/p/3c573c7b15ad814dbf0dd3d6052f3edc?pvs=39

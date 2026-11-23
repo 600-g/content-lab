@@ -2,9 +2,10 @@
 name: codex-context-management-experimental
 description: Codex의 **실험적 컨텍스트 관리 기능**을 활성화하여, 세션 중 **메모리 압축 및 수동 개입 없이** AI가 이전 대화 내용을 효과적으로 관리하도록 합니다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 중급
-category: 자동화
+category: 개발
 ai_tools: ["Codex"]
 sources:
   - https://app.notion.com/p/3d173c7b15ad81239d3fe9e54f0c8e05?pvs=39

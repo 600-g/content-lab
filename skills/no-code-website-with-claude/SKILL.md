@@ -2,6 +2,7 @@
 name: no-code-website-with-claude
 description: 코딩 없이 **Claude** 복붙 프롬프트 8단계로 사업 웹사이트를 만들고, **Supabase·GitHub·Vercel** 로 데이터 대시보드를, **Next.js·Cloudflare Pages·Firebase** 무료 스택으로 서버비 0원 배포까지 — 링크인바이오 같은 한 페이지 사이트에도 그대로 씁니다.
 origin: content-lab
+created: 2026-08-20
 grade: S
 difficulty: 초급
 category: 개발

@@ -2,7 +2,8 @@
 name: self-updating-app-release-pipeline
 description: 소스를 main 에 올리면 **GitHub Actions** 가 버전 판정·빌드·산출물 검증·**GitHub Release** 까지 하고, 사이트 카드는 최신 릴리스를 따라가며, 설치된 앱은 **인앱 업데이터**로 스스로 교체하는 배포 파이프라인. 워크플로 템플릿·600g.net 허브 연동 실례·실사고 함정 포함.
 origin: content-lab
-grade: S
+created: 2026-09-25
+grade: A
 difficulty: 고급
 category: 개발
 ai_tools: ["Claude", "Claude Code", "도구무관"]

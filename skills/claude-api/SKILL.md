@@ -1,8 +1,9 @@
 ---
 name: claude-api
-description: Claude API 로 서비스형 앱을 만드는 공식 **anthropic-quickstarts** 스타터 9종(고객지원·금융분석·Computer/Browser Use·자율 코딩·Managed Agents)과, 파이썬 스크립트·서버·크론에서 Claude 를 직접 부르는 **anthropic-sdk-python** 설치·호출 코드를 함께 다룹니다.
+description: Claude API 로 서비스형 앱을 만드는 공식 **anthropic-quickstarts** 스타터 9종(고객지원·금융분석·Computer/Browser Use·자율 코딩·Managed Agents)과, 파이썬 스크립트·서버·크론에서 Claude 를 직접 부르는 **anthropic-sdk-python** 설치·호출 코드, 그리고 여러 세션에 걸쳐 앱을 스스로 완성하는 **자율 코딩 에이전트**(초기화+코딩 2-에이전트)와 **컴퓨터 사용 모범 패턴 7가지**를 함께 다룹니다.
 origin: content-lab
-grade: S
+created: 2026-06-12
+grade: A
 difficulty: 중급
 category: 개발
 ai_tools: ["Claude"]
@@ -12,6 +13,7 @@ sources:
 originals:
   - claude-api | 클로드 API 앱 빠르게 만들기 | https://github.com/anthropics/anthropic-quickstarts
   - anthropic-sdk-python | 파이썬으로 클로드 API 호출 | https://github.com/anthropics/anthropic-sdk-python
+  - autonomous-coding-agent | 자율 코딩 에이전트 구축 | https://github.com/anthropics/anthropic-quickstarts
 ---
 
 # 클로드 API로 앱 만들기
@@ -37,6 +39,7 @@ Anthropic 이 공식으로 운영하는 두 개발 리소스로 Claude 를 앱·
 | UI·에이전트 구조까지 갖춘 앱을 빨리 띄우고 싶다 | A. quickstarts 에서 목적에 맞는 스타터 clone |
 | 기존 파이썬 코드·서버·배치 작업에 Claude 호출만 넣고 싶다 | B. sdk-python |
 | 스타터로 시작해 파이썬 백엔드 로직을 붙이고 싶다 | A 로 구조를 잡고, 파이썬 쪽 호출은 B 의 코드 패턴으로 |
+| 에이전트가 여러 세션에 걸쳐 스스로 개발하거나 데스크톱을 다루게 하고 싶다 | C. 자율 코딩·컴퓨터 사용 에이전트 |
 
 ### 비용
 
@@ -121,6 +124,36 @@ print(message.content)
 5. **model 값 교체** — 예제의 `model="claude-opus-5"` 부분을 필요한 모델(Sonnet 5, Haiku 4.5 등)로 바꿔 용도에 맞게 조정합니다.
 6. **최신 레퍼런스** — 자세한 문서는 [platform.claude.com/docs/en/api/sdks/python](https://platform.claude.com/docs/en/api/sdks/python)에서 확인합니다.
 
+### C. 자율 코딩·컴퓨터 사용 에이전트 깊게 쓰기
+
+quickstarts 중 `autonomous-coding` 과 `computer-use-best-practices` 는 "스스로 일하는 에이전트"의 뼈대다.
+
+**2-에이전트 패턴 (`autonomous-coding`, Claude Agent SDK)**
+
+- **초기화 에이전트**: 만들 앱의 기능 목록을 만든다. 이 목록이 곧 작업 범위다
+- **코딩 에이전트**: 목록을 하나씩 구현·테스트하고 **Git 에 커밋**한다. 세션이 끊겨도 다음 세션이 커밋에서 이어 가므로 한 번에 안 끝나는 앱도 완성된다
+
+**신뢰성·비용 패턴 7가지 (`computer-use-best-practices`)** — 데스크톱 에이전트용이지만 코딩 에이전트에도 그대로 이식된다.
+
+| 패턴 | 효과 |
+|---|---|
+| 명시적 도구 정의 | 쓸 수 있는 도구를 못 박아 행동을 예측 가능하게 |
+| 이미지 크기 조정·정리(pruning) | 스크린샷을 줄이고 오래된 것을 지워 토큰 절약 |
+| 프롬프트 캐싱 | 반복 프롬프트 비용·지연 감소 |
+| 서버 측 압축(compaction) | 긴 세션의 컨텍스트 관리 |
+| 일괄 도구 호출 | 여러 호출을 묶어 왕복 줄이기 |
+| 샌드박스 셸 | 명령 실행을 격리해 시스템 피해 차단 |
+| 궤적 기록 | 행동·판단 기록으로 실패 사후 분석 |
+
+**순서**
+
+1. A 처럼 저장소를 clone 하고 `autonomous-coding` 또는 `computer-use-best-practices` 로 이동, **그 디렉터리 README** 대로 의존성 설치(보통 `pip install -r requirements.txt`)
+2. `autonomous-coding` 실행 → 초기화 에이전트가 만든 기능 목록부터 검토(너무 크거나 모호한 항목 정리) → 코딩 에이전트의 커밋을 `git log` 로 따라간다 → 세션을 끊었다 다시 실행해 이어지는지 확인
+3. `computer-use-best-practices` 는 **VM 안의 macOS** 에서 돌린다. 저장소는 `computer_use_20251124` 도구 버전 기준이라, 실행 전 공식 문서에서 현재 도구 버전을 확인해 맞춘다. 함께 읽을 글: [computer-use best practices](https://claude.com/blog/best-practices-for-computer-and-browser-use-with-claude)
+4. 내 프로젝트로 옮길 때: 기능 목록·도구 목록을 내 것으로 바꾸고, 7가지 패턴(특히 샌드박스 셸·궤적 기록)을 자율 코딩 에이전트에도 넣는다. 에이전트 커밋은 **사람이 리뷰한 뒤** 병합한다
+
+점검: 키는 환경변수 · 디렉터리별 README 로 설치 · 컴퓨터 사용은 VM · 재시작 시 Git 에서 이어짐 · 캐싱·이미지 정리 켬 · 사용량 모니터링
+
 ### 막힐 때 점검
 
 | 증상 | 확인할 것 |
@@ -137,7 +170,8 @@ print(message.content)
 - 고객 문의 자동응답 시스템이 필요하다 → **Customer Support Agent** 를 clone 해 지식베이스만 자사 데이터로 교체
 - 엑셀·CSV 재무 데이터를 채팅으로 물어보고 싶다 → **Financial Data Analyst** 로 시각화 채팅 UI 구축
 - Claude 가 직접 화면을 보고 마우스·키보드를 조작하게 하고 싶다 → **Computer Use Demo**(컨테이너) 또는 실제 macOS 환경이면 **Computer Use Best Practices** 선택
-- 여러 세션에 걸쳐 앱을 자동으로 계속 개발시키고 싶다 → **Autonomous Coding Agent** 의 2-에이전트 패턴 참고
+- 여러 세션에 걸쳐 앱을 자동으로 계속 개발시키고 싶다 → **Autonomous Coding Agent** (C절). 예: 초기화 에이전트가 "고객 문의 게시판에 첨부파일 필드 추가"를 작업 목록으로 쪼개고, 코딩 에이전트가 수정·테스트·커밋을 세션마다 이어 간다
+- 데스크톱 앱을 열어 문서를 쓰고 웹에서 정보를 뽑고 파일을 정리하는 에이전트 → **Computer Use Best Practices** 를 VM 에서 (C절)
 - 메신저 채널(Slack/Teams/Discord/Telegram/WhatsApp)에 리서치 어시스턴트를 붙이고 싶다 → **Managed Agents: Chat SDK** 의 어댑터 교체 구조 활용
 
 **SDK 로 스크립트 만들기**
@@ -151,6 +185,7 @@ print(message.content)
 - **과금**: 대부분의 quickstart 와 SDK 호출은 Claude API 사용량 기반 과금이 발생하며, Claude Max 구독과 무관한 별도 종량제입니다. 특히 computer-use, browser-use 는 스크린샷/DOM 데이터를 반복 전송하므로 토큰 소비가 큽니다. 반복 실행 스크립트를 만들 때는 토큰 사용량과 비용을 미리 가늠합니다.
 - **격리 실행**: Computer Use 계열은 실제 데스크톱 제어 권한을 Claude 에게 부여하므로 반드시 VM 또는 컨테이너 격리 환경에서 실행합니다.
 - **프로젝트별 README**: 각 quickstart 는 독립 프로젝트라 의존성 버전이 다를 수 있습니다. 해당 하위 디렉터리 README 를 따로 확인합니다.
+- **자율 에이전트 코드는 검토 필수**: AI 가 만든 커밋의 품질·보안·성능은 사람이 확인하고 병합합니다. Claude Agent SDK·Git 충돌 해결에 대한 기본 이해가 필요합니다.
 - **키 관리**: API 키는 코드에 하드코딩하지 말고 반드시 환경변수로 관리합니다. 깃허브에 실수로 커밋되는 사고를 막기 위해서입니다.
 
 ## 출처
@@ -160,9 +195,10 @@ print(message.content)
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 2개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 3개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
 | 클로드 API 앱 빠르게 만들기 | `claude-api` | [github.com](https://github.com/anthropics/anthropic-quickstarts) |
 | 파이썬으로 클로드 API 호출 | `anthropic-sdk-python` | [github.com](https://github.com/anthropics/anthropic-sdk-python) |
+| 자율 코딩 에이전트 구축 | `autonomous-coding-agent` | [github.com](https://github.com/anthropics/anthropic-quickstarts) |

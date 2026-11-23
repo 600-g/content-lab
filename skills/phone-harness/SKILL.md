@@ -2,6 +2,7 @@
 name: phone-harness
 description: 오픈소스 **phone-harness** 로 Claude Code·Codex 같은 AI 에이전트가 **실제 아이폰(맥 iPhone 미러링)·안드로이드(adb)** 를 앱 설치·탈옥 없이 직접 탭·입력·스크롤하게 만드는 설치·권한·스킬 등록·사용법 가이드입니다.
 origin: content-lab
+created: 2026-09-14
 grade: S
 difficulty: 중급
 category: 자동화

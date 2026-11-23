@@ -2,9 +2,10 @@
 name: prompts-chat-mcp-connect
 description: **prompts.chat** 을 MCP 서버(`https://prompts.chat/api/mcp`)로 **Claude·Claude Code·ChatGPT·Codex·Gemini CLI·Cursor** 에 등록해 "~프롬프트 찾아줘" 한마디로 공개 프롬프트 2,244개·스킬 68개를 검색·적용하는 법. 계정 없이 0원.
 origin: content-lab
+created: 2026-09-16
 grade: S
 difficulty: 초급
-category: 자동화
+category: 개발
 ai_tools: ["Claude", "Claude Code", "GPT", "Gemini", "Cursor", "Codex"]
 sources:
   - https://fieldby.notion.site/2-000-GPT-3d7d730b395381bb8f58fcbc532bb3e2?pvs=149

@@ -2,6 +2,7 @@
 name: fable-astra-frontend-backend-bridge
 description: 이 스킬은 **페이블(화면)**과 **아스트라(생각)**를 **클로드 코드**가 짜주는 통로(API)로 이어 붙여서, 예쁘기만 하거나 똑똑하기만 한 반쪽짜리 AI 앱이 아니라 실제로 작동하는 AI 앱을 만드는 6단계·4개 프롬프트 세트입니다.
 origin: content-lab
+created: 2026-09-18
 grade: S
 difficulty: 고급
 category: 개발

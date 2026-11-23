@@ -2,6 +2,7 @@
 name: kakaotalk-ai-integration
 description: 카나나 AI는 **별도 앱이 아닌** 카카오톡 대화 흐름 안으로 통합되어 **생활 밀착형 AI 경험**을 제공하는 스킬입니다.
 origin: content-lab
+created: 2026-07-01
 grade: C
 difficulty: 초급
 category: 업무

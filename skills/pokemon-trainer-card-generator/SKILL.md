@@ -1,7 +1,9 @@
 ---
 name: pokemon-trainer-card-generator
-description: 인물 사진 한 장을 **ChatGPT** 이미지 생성에 올리고 프롬프트를 붙여넣어 **포켓몬 TCG 트레이너 카드** 또는 **메이플스토리 공식 아바타** 스타일 캐릭터로 바꾸는 복붙 프롬프트 모음입니다.
+description: 인물 사진 한 장을 **ChatGPT**(또는 Gemini) 이미지 생성에 올리고 프롬프트를 붙여넣어 **포켓몬 TCG 트레이너 카드** 또는 **메이플스토리 공식 아바타** 스타일 캐릭터로 바꾸는 복붙 프롬프트 2종. 이름·HP·능력치 바꿔 넣는 변수표, 얼굴 보존·비율·한글 카드 글자·여러 장 일관성 보강 줄, 증상별 처방표 포함.
 origin: content-lab
+created: 2026-06-12
+refreshed: 2026-11-23
 grade: S
 difficulty: 초급
 category: 디자인
@@ -33,12 +35,21 @@ originals:
 
 **공통 핵심은 정체성 보존**입니다. 포켓몬 프롬프트는 `Preserve identity exactly`, 메이플스토리 프롬프트는 "사진은 외모와 정체성을 이해하는 데만 쓰라"는 문장으로 이를 지시합니다. 이 부분이 무너지면 결과는 실패입니다.
 
-- 💰 유료 필요: 이미지 입력(이미지 업로드)을 지원하는 고성능 이미지 생성 모델이 필요합니다. ChatGPT Plus(GPT-4o·GPT-4V)가 권장되며, 모델의 이해도가 높을수록 정체성 보존 규칙을 잘 따릅니다. Midjourney v6 이상도 포켓몬 카드에 권장되고, 이미지 입력이 되는 Claude 3 Opus/Sonnet도 언급됩니다.
+- 💰 유료 필요: 이미지 입력(이미지 업로드)을 지원하는 고성능 이미지 생성 모델이 필요합니다. ChatGPT Plus(GPT-5 계열 이후, 2026-10 기준)가 권장되며, 모델의 이해도가 높을수록 정체성 보존 규칙을 잘 따릅니다. Midjourney v7 이상도 포켓몬 카드에 권장됩니다(2026-10 기준). Claude 는 이미지를 직접 만들지 못하므로, 사진을 보여 주고 프롬프트 변수(이름·능력치·파트너)를 채우는 보조로만 씁니다.
 - ✅ 무료 대안: Gemini, Leonardo AI, Bing Image Creator 등에서 시도해 볼 수 있으나, 정체성 보존과 세부 요구사항(카드 요소 전부, 메이플 특유의 픽셀 렌더링)을 동시에 만족시키기 어려워 여러 번의 반복과 세부 조정이 필요합니다.
 
 메이플스토리 프롬프트는 영상 크리에이터 솔랄라(@solrr.aa)님이 ChatGPT로 직접 검증해 공유한 것입니다.
 
+비슷한 스킬: 사진을 그대로 둔 채 **포스터·앨범커버**로 꾸미려면 `photo-rubber-stamp-poster`, 실사 **프로필 사진·헤어 진단**은 `chatgpt-selfie-slash-commands-pack`, 같은 캐릭터를 여러 장 계속 쓰려면 `ai-image-reference-board-generation`(캐릭터 보드).
+
 ## 따라하기
+
+### 어떤 걸 언제 쓰나
+
+| 원하는 결과 | 쓸 프롬프트 | 어디서 | 입력 사진 | 출력 비율 |
+|---|---|---|---|---|
+| 수집용 카드 한 장, 굿즈·프로필 카드 | 1. 포켓몬 트레이너 카드 | ChatGPT 이미지 생성 (Gemini 도 시도 가능) | 얼굴·의상이 선명한 상반신~전신 1장 | 카드 비율 — 프롬프트에 없으니 보강 줄로 `2:3 세로` 지정 권장 |
+| SNS 아바타, 팀원 단체 캐릭터 | 2. 메이플스토리 아바타 | ChatGPT 이미지 생성 (원문 검증 도구) | **전신** 1장, 사람 1~2명 | 1000 x 1000 정사각 (프롬프트에 포함) |
 
 ### 공통 절차
 
@@ -79,6 +90,23 @@ Simple real-world setting (mall, street, concrete), softly blurred for depth.
 Rules:
 Single card composition, no splits, readable UI, trainer, and Pokémon together.
 ```
+
+#### 바꿔 넣을 곳 — 프롬프트 맨 끝에 한 줄로 덧붙이기
+
+원문은 이름·HP·기술을 AI가 지어내게 둡니다. 정하고 싶은 값만 아래 형식으로 **프롬프트 끝에** 덧붙입니다 (원문 블록은 그대로).
+
+```
+Card details: name "[카드 이름]", HP [숫자], type [타입], Pokémon partner [포켓몬 이름], attacks "[기술1]" [데미지] and "[기술2]" [데미지], stat panel: [능력치1] [값], [능력치2] [값], [능력치3] [값]. Card aspect ratio 2:3 portrait.
+```
+
+채운 예시:
+
+```
+Card details: name "MINJI", HP 180, type Lightning, Pokémon partner Pikachu, attacks "Deadline Rush" 120 and "Coffee Charge" 60, stat panel: Bond 95, Strategy 88, Speed 90. Card aspect ratio 2:3 portrait.
+```
+
+- 카드 글자는 **영어**가 가장 덜 깨집니다. 한글 이름을 꼭 넣으려면 `name "[민지]" written in clean bold Korean letters, exactly as given` 처럼 2~4글자로 짧게 지정합니다.
+- 능력치 테마를 바꾸려면(아래 조정 포인트의 '직장인 버전') stat panel 항목 이름만 바꿉니다: `stat panel: Focus 92, Teamwork 85, Coffee 99`.
 
 #### 프롬프트 구조 이해하기
 
@@ -127,10 +155,44 @@ Final output: 1000 x 1000, pure white background, centered composition, full bod
 The final image must look like a genuine official Nexon MapleStory playable character based on the uploaded subject. n=5
 ```
 
+#### 바꿔 넣을 곳
+
+메이플 프롬프트는 사진 외에 바꿀 값이 거의 없습니다. 필요하면 끝의 `n=5` 앞에 한 줄을 넣습니다.
+
+| 변수 | 덧붙일 문장 | 채운 예시 |
+|---|---|---|
+| `[대표 색]` | `Keep the main outfit colors [색].` | `Keep the main outfit colors navy and cream.` |
+| `[소품]` | `Keep the accessory: [소품].` | `Keep the accessory: round silver glasses.` |
+| `[생성 장수]` | 끝의 `n=5` 를 `n=[장수]` 로 | `n=2` (1장만 나오면 "4가지 버전으로 각각 만들어줘"로 재요청) |
+
 #### 조정 포인트
 
 - **닮지 않았을 때:** 전신이 나오고 얼굴·헤어가 선명한 사진으로 바꿉니다. 원본 사진의 품질이 유사성과 완성도에 가장 큰 영향을 줍니다.
 - **여러 명 사진:** 두 명까지는 각각 별도 캐릭터로 만들어집니다. 사람들을 합치거나 캐릭터를 추가하지 말라는 지시가 이미 들어 있습니다.
+
+### 보강 한 줄 — 두 프롬프트 공통
+
+> 원문에 없는 **일반적인 이미지 프롬프트 요령**입니다. 필요한 줄만 프롬프트 맨 끝에 붙입니다.
+
+| 목적 | 덧붙일 한 줄 |
+|---|---|
+| 얼굴·인물 보존 강화 | `Identity is the top priority: keep the same face shape, eye shape, eyebrows, nose, mouth, skin tone, hairstyle and hair color as the uploaded photo. Do not beautify or change age.` |
+| 비율·해상도 | `Output a single high-resolution image, [2:3 portrait / 1:1 square]. Do not crop the card border or the character's head and feet.` |
+| 카드 글자 깨짐 | `All card text must be short, correctly spelled English, sharp and readable. No gibberish letters.` |
+| 같은 캐릭터 여러 장 | (같은 대화에서, 앞 결과를 다시 첨부하고) `Use the character in the attached image as the fixed reference. Keep the exact same face, hair, outfit and colors; change only [pose / background / partner Pokémon].` |
+
+### 결과가 이상할 때
+
+| 증상 | 덧붙일 한 줄 / 고치는 법 |
+|---|---|
+| 얼굴이 딴사람 같음 | 위 "얼굴·인물 보존 강화" 줄 추가 + 정면·고화질 사진으로 교체 |
+| 카드 UI(HP·기술·약점)가 빠짐 | `Make sure the full TCG layout is visible: name, HP, type icon, two attacks with damage, weakness/resistance, retreat cost, card number.` |
+| 카드 글자가 외계어처럼 깨짐 | 위 "카드 글자 깨짐" 줄 + 변수 줄로 이름·기술명을 직접 지정 (짧은 영어) |
+| 카드가 두 장으로 쪼개지거나 콜라주가 됨 | `One single card only, no split screen, no multiple cards.` |
+| 메이플 캐릭터가 일반 애니 그림·3D처럼 나옴 | `Strict MapleStory sprite look: crisp square pixels, nearest-neighbor scaling, no smooth shading, no 3D.` |
+| 메이플 캐릭터 다리가 길어짐 | `Keep the official chibi proportions: very large head, tiny body, extremely short legs.` |
+| 배경·그림자·이름표가 생김 (메이플) | `Pure white background only. No floor, no shadow, no text, no name label.` |
+| 시키지 않은 펫이 생김 (메이플) | `There is no pet in the photo. Do not add any animal.` |
 
 ## 활용 예시
 

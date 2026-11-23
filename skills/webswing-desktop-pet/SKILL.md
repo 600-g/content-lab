@@ -2,6 +2,7 @@
 name: webswing-desktop-pet
 description: 열려 있는 **창 위에서 거미줄을 타고 날아다니는** 데스크톱 펫 스킬입니다.
 origin: content-lab
+created: 2026-08-20
 grade: A
 difficulty: 중급
 category: 기타

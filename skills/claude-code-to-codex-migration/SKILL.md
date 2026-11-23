@@ -2,6 +2,7 @@
 name: claude-code-to-codex-migration
 description: 이 스킬은 **Claude Code**에서 구축한 작업 환경(Instruction 파일, Skills, Slash commands, Subagents, MCP 설정, Hooks, 세션 기록)을 **OpenAI Codex**로 클릭 한 번에 이주시키는 방법을 정리한 스킬입니다.
 origin: content-lab
+created: 2026-09-16
 grade: A
 difficulty: 초급
 category: 개발

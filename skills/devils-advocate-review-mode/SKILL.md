@@ -1,7 +1,8 @@
 ---
 name: devils-advocate-review-mode
-description: 큰 결정·계획을 **Claude**로 방탄 검토하는 두 방식 — 혼자 쓰는 **8렌즈 적대적 검토 모드**(Steel Man·사전 부검·사각지대 등, Projects/Claude Code 스킬 복붙)와 5인 AI 에이전트가 피어 리뷰로 합의하는 **Council(Ask the Council:)**.
+description: 큰 결정·계획을 **Claude**로 방탄 검토하는 세 방식 — 혼자 쓰는 **8렌즈 적대적 검토 모드**(Steel Man·사전 부검·사각지대 등, Projects/Claude Code 복붙), 5인 AI 에이전트가 피어 리뷰로 합의하는 **Council(Ask the Council:)**, 검사·변호인·배심원 12명·판사가 재판해 표 수와 **무죄 조건**을 내는 **클로드 법정(`/court`)**.
 origin: content-lab
+created: 2026-07-01
 grade: S
 difficulty: 중급
 category: 프롬프트
@@ -9,36 +10,41 @@ ai_tools: ["Claude", "Claude Code", "Gemini", "GPT"]
 sources:
   - https://abounding-helmet-0e4.notion.site/37873c7b15ad819bb322de10b68e4982?pvs=149
   - https://abounding-helmet-0e4.notion.site/Council-34f73c7b15ad8196b771daa0a2bd85cf?pvs=149
+  - https://lazyowen.com/guides/claude-court-jury-skill?fbclid=PAVERFWAU7HkBleHRuA2FlbQIxMABwZG9mAmZkaWQWUQN9_Vv9QNx_2lIDJ0XgCYAWzFxzknNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8W1mvPQjlRrkAXuAyIUFi0yRPfhiRtaZVV4Ivpbd3Bxh8b5PuZgt7Lzvtxk_aem_LqDj_TCMWSdDibCemS6cgA
+  - https://github.com/alexyc9381/court-skill
 originals:
   - devils-advocate-review-mode | 결정을 8렌즈로 반박 검토 | https://abounding-helmet-0e4.notion.site/37873c7b15ad819bb322de10b68e4982?pvs=149
   - multi-agent-council-system | AI 위원회로 의사결정 고도화 | https://abounding-helmet-0e4.notion.site/Council-34f73c7b15ad8196b771daa0a2bd85cf?pvs=149
+  - claude-court-jury-skill | 아이디어 클로드 법정에 세우기 | https://lazyowen.com/guides/claude-court-jury-skill?fbclid=PAVERFWAU7HkBleHRuA2FlbQIxMABwZG9mAmZkaWQWUQN9_Vv9QNx_2lIDJ0XgCYAWzFxzknNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8W1mvPQjlRrkAXuAyIUFi0yRPfhiRtaZVV4Ivpbd3Bxh8b5PuZgt7Lzvtxk_aem_LqDj_TCMWSdDibCemS6cgA
 ---
 
 # 큰 결정 AI 반박 검토
 
-💡 AI에게 결정을 물으면 "좋은 결정이에요"가 돌아옵니다. 대신 **8가지 반대 렌즈**로 순차 반박시키거나 **5인 AI 위원회**가 논쟁·합의하게 해서, 아이디어를 죽이는 게 아니라 **방탄으로** 만듭니다.
+💡 AI에게 결정을 물으면 "좋은 결정이에요"가 돌아옵니다. 대신 **8가지 반대 렌즈**로 순차 반박시키거나, **5인 AI 위원회**가 논쟁·합의하게 하거나, **클로드 배심원 12명**이 재판해 표결하게 해서, 아이디어를 죽이는 게 아니라 **방탄으로** 만듭니다.
 
 ## 이게 뭔가요?
 
-이직, 사이드 프로젝트, 가격 인상, 협업 제안 수락, 큰 구매, 과금 모델 선택처럼 되돌리기 어려운 결정을 혼자 내리다가 나중에 후회한 경험이 있다면 쓸 만한 방법입니다. 단일 AI에 그냥 물으면 무의미한 긍정 답변이나 한쪽으로 치우친 답이 나오기 쉽습니다. 이 문서는 AI를 **반대 입장 조사관**으로 바꿔 약점·사각지대·반대 논리를 강제로 드러내는 두 가지 방식을 다룹니다.
+이직, 사이드 프로젝트, 가격 인상, 협업 제안 수락, 큰 구매, 과금 모델 선택처럼 되돌리기 어려운 결정을 혼자 내리다가 나중에 후회한 경험이 있다면 쓸 만한 방법입니다. 단일 AI에 그냥 물으면 무의미한 긍정 답변이나 한쪽으로 치우친 답이 나오기 쉽습니다. 이 문서는 AI를 **반대 입장 조사관**으로 바꿔 약점·사각지대·반대 논리를 강제로 드러내는 세 가지 방식을 다룹니다.
 
 - **8렌즈 적대적 검토 모드**: AI 하나가 사고 파트너가 되어 8가지 렌즈(Steel Man, 가정 해부, 사전 부검, 사각지대, 이해관계자 반대, 최악 타이밍, 더 간단한 대안, 틀렸을 때 프로토콜)를 순서대로 적용합니다. 2개 렌즈씩 분석 → 사용자 승인 → 다음 2개 진행 순으로, 한 번에 몰아 출력하지 않아 깊이를 유지합니다. 끝에 상위 리스크·비협상 체크·조기 경고 신호를 담은 완화 요약을 냅니다.
 - **AI 위원회 (Council)**: Claude Code에서 쓰는 의사결정 지원 스킬입니다. 질문 하나를 던지면 서로 다른 관점의 AI 에이전트 5명이 독립 분석 → 피어 리뷰 → 트레이드오프 분석을 거치고, 의장 에이전트가 최종 결론을 냅니다. 단일 AI의 태생적 편향과 환각을 시스템적으로 차단하고, 필요하면 Gemini, GPT 등 경쟁 AI 모델을 호출해 '세컨드 오피니언(Second Opinion)'을 받을 수 있습니다. 위원회 멤버(에이전트 역할)는 비즈니스·프로젝트 성격에 맞게 재구성할 수 있습니다.
+- **클로드 법정 (`/court`)**: Claude Code 플러그인(MIT, Alex Chen). 검사 클로드가 "지금 모습대로는 실패한다", 변호인 클로드가 "된다"는 가장 강한 주장을 세워 서로 반박하고, 회계사·첫 고객·경쟁자·은퇴 판사·십대·엔지니어·소상공인·통계학자·부모·투자자·디자이너·변호사 12명의 배심원이 서로의 표를 못 본 채 유죄·무죄에 투표합니다. 판사가 남은 혐의와 **무죄 조건**(표를 가장 많이 뒤집을 구체적 변경점)을 담은 `VERDICT.md` 를 냅니다.
 
-두 방식 모두 목표는 같습니다. 비판이 날카로울수록 최종 버전은 더 강해집니다.
+세 방식 모두 목표는 같습니다. 비판이 날카로울수록 최종 버전은 더 강해집니다.
 
 ### 어떤 방식을 언제 쓰나
 
-| 구분 | 8렌즈 적대적 검토 모드 | AI 위원회 (Council) |
-|---|---|---|
-| 잘 맞는 결정 | 이미 마음이 기운 결정을 반박받고 싶을 때 (이직·구매·가격 인상·협업 수락) | 정답이 없는 모호한 문제, Go/No-Go, 방향성 피봇(Pivot), 선택지 A vs B |
-| 관점 수 | AI 1명이 8개 렌즈를 차례로 | 에이전트 5명이 동시에 + 서로 교차 검토 |
-| 결과물 | 렌즈별 관찰·심각도 + 완화 요약 (상위 3 리스크·비협상 체크·조기 경고) | 선택지별 트레이드오프 + 의장의 최종안·다음 스텝 |
-| 진행 방식 | 대화형, 2개 렌즈마다 승인 | 한 번 질문하면 내부에서 논쟁·합의 후 결론 |
-| 환경 | claude.ai Projects (무료 가능) 또는 Claude Code 스킬 | Claude Code CLI 환경 필요 |
-| 난이도 | 초급 — 본문 복붙 | 고급 — 설치 + 에이전트 역할 커스터마이징 |
+| 구분 | 8렌즈 적대적 검토 모드 | AI 위원회 (Council) | 클로드 법정 (`/court`) |
+|---|---|---|---|
+| 잘 맞는 결정 | 이미 마음이 기운 결정을 반박받고 싶을 때 (이직·구매·가격 인상·협업 수락) | 정답이 없는 모호한 문제, Go/No-Go, 방향성 피봇(Pivot), 선택지 A vs B | 숫자가 있는 **주장 하나**에 찬반 판정이 필요할 때 (퇴사·창업·게시물·지출·코드 계획) |
+| 관점 수 | AI 1명이 8개 렌즈를 차례로 | 에이전트 5명이 동시에 + 서로 교차 검토 | 검사·변호인 + 배심원 12명(서로 표를 못 봄) + 판사 |
+| 결과물 | 렌즈별 관찰·심각도 + 완화 요약 (상위 3 리스크·비협상 체크·조기 경고) | 선택지별 트레이드오프 + 의장의 최종안·다음 스텝 | 표 수(예: 유죄 9 대 3), 배심원별 이유, **무죄 조건**, 선고 |
+| 진행 방식 | 대화형, 2개 렌즈마다 승인 | 한 번 질문하면 내부에서 논쟁·합의 후 결론 | `/court <주장>` 한 줄 → 자동 재판 |
+| 환경 | claude.ai Projects (무료 가능) 또는 Claude Code 스킬 | Claude Code CLI 환경 필요 | Claude Code (Pro 이상) |
+| 사용량 | 낮음 | 중간 | 높음 — 하위 에이전트 17회 (`--quick` 11회) |
+| 난이도 | 초급 — 본문 복붙 | 고급 — 설치 + 에이전트 역할 커스터마이징 | 중급 — 플러그인 설치 두 줄 |
 
-간단한 사실 확인 질문에는 둘 다 과합니다. 결정의 크기에 비례해 쓰세요. 큰 결정이라면 Council로 방향을 고른 뒤, 고른 안을 8렌즈 모드로 다시 반박받는 식으로 이어 써도 좋습니다.
+간단한 사실 확인 질문에는 둘 다 과합니다. 결정의 크기에 비례해 쓰세요. 큰 결정이라면 Council로 방향을 고른 뒤, 고른 안을 8렌즈 모드로 다시 반박받고, 마지막에 `/court` 로 표결을 받아 무죄 조건까지 챙기는 식으로 이어 써도 좋습니다.
 
 ## 따라하기
 
@@ -184,6 +190,61 @@ Claude Code 환경이 아직 없다면, 같은 구조를 대화창에 직접 지
 질문: [결정할 내용 + 선택지 + 조건]
 ```
 
+### 방법 3 — 클로드 법정 (`/court`)
+
+#### 설치
+
+Claude Code 를 열고 아래 두 줄을 차례로 입력합니다(공식 README 방식).
+
+```
+/plugin marketplace add alexyc9381/court-skill
+/plugin install court-skill@court-skill
+```
+
+플러그인으로 설치하면 명령은 `/court-skill:court` 로도 보입니다. 터미널이 편하면 수동으로 깔 수도 있습니다(git·python3 필요).
+
+```bash
+git clone https://github.com/alexyc9381/court-skill.git
+mkdir -p ~/.claude/skills && cp -R court-skill/skills/court ~/.claude/skills/
+```
+
+Claude Code 를 켜 둔 채 설치했다면 `/reload-skills`. 지울 때는 `~/.claude/skills/court` 폴더를 지웁니다.
+
+#### 재판 열기
+
+1. **빈 폴더에서** Claude Code 를 켭니다. 재판 기록은 그 폴더의 `.court/` 에만 쓰이고 내 파일은 건드리지 않습니다
+2. `Shift+Tab` 으로 입력창 아래 `accept edits on` 이 보이게 합니다. 아니면 배심원이 기록을 쓸 때마다 승인을 눌러야 합니다
+3. 사건은 질문이 아니라 **숫자가 들어간 주장**으로 씁니다. 배심원은 사건 문장만 읽고 이 대화나 내 사정은 모릅니다
+
+```
+❌ /court 캔들 사업 어때?
+✅ /court 간호사를 그만두고 캔들을 전업으로 팔겠습니다. 저축은 800만 원, 석 달 동안 40건 팔았고 월세는 160만 원입니다.
+```
+
+| 플래그 | 배심원 | 하위 에이전트 호출 |
+|---|---|---|
+| (없음) | 12명 | 17회 |
+| `--quick` | 6명 | 11회 |
+| `--jury N` | N명 (3~12) | N+5회 |
+| `--seed S` | 작은 배심원단의 구성을 고정 | — |
+
+시작 전에 "12 jurors, 17 sub-agent calls" 처럼 규모를 한 줄로 알리면 정상입니다.
+
+#### 판결문 읽기
+
+끝나면 `.court/` 실행 폴더에 `VERDICT.md` 가 생기고 화면에도 나옵니다. 영어로 나오면 "이 판결문을 한국어로 옮겨 줘".
+
+| 판결문 제목 | 뜻 | 먼저 볼 것 |
+|---|---|---|
+| The verdict | 평결 | GUILTY 9 to 3 같은 표 수 |
+| How the jury voted | 배심원별 표 | 한 줄 이유 |
+| Charges that stuck | 남은 혐의 | 여러 명이 짚은 약점 |
+| What the defense got right | 변호인이 맞힌 점 | 지켜야 할 강점 |
+| Conditions for acquittal | 무죄 조건 | 바로 할 변경점 |
+| The sentence | 판사의 선고 | 지금 할지 말지 |
+
+판결이 마음에 안 들면 뒤집어 달라고 조르지 말고, 무죄 조건을 반영한 **새 사건으로 재심**을 엽니다.
+
 ## 활용 예시
 
 ### 8렌즈 모드 — 직장인이 자주 마주치는 5가지 결정
@@ -222,9 +283,32 @@ Claude Code 환경이 아직 없다면, 같은 구조를 대화창에 직접 지
 - 리스크가 큰 결정(Go/No-Go): 신규 사업 진출, 큰 투자 집행
 - 방향성 피봇(Pivot)이 필요할 때: 지표가 정체된 프로젝트의 방향 재설정
 
+### 클로드 법정 — 사건 문장 7종
+
+대괄호를 바꿔 Claude Code 에 붙여 넣습니다.
+
+```
+/court [고객]을 위한 [사업]을 시작하겠습니다. 가진 것은 [돈·시간]이고, 지금까지 [해 본 일]을 했고, 가격은 [가격]으로 받겠습니다.
+/court [직업]을 그만두고 [계획]을 전업으로 하겠습니다. 저축은 [금액], 지금까지 번 돈은 [수입], 한 달 생활비는 [비용]입니다.
+/court 이 게시물은 평소 게시물보다 반응이 더 좋을 겁니다: [게시물]. 평소 게시물은 [숫자]를 받습니다.
+/court [물건]을 [가격]에 사겠습니다. [이유]에 쓸 겁니다. 대안은 [대안]입니다.
+/court [앱의 어느 부분]을 [지금 방식] 대신 [새 방식]으로 다시 짜겠습니다. 이유는 [이유]입니다.
+/court [주장]. 근거는 [근거]입니다.
+/court 방금 제안한 계획이 맞는 계획입니다.
+```
+
+마지막 줄은 클로드가 뭔가를 제안한 **직후 같은 대화에서** 두 번째 의견을 받는 용도입니다.
+
+**실제 판결 예** (저장소 예제, 배심원 3명): "간호사를 그만두고 캔들을 전업으로" → **유죄 3 대 0**
+- 통계학자: 석 달 40건이라는 합계 하나로 판매가 네 배 넘게 뛴다고 걸었다
+- 부모: 월매출 약 373달러로 월세 1,600달러를 감당해야 하는데 멈출 지점이 없다
+- 변호사: 집에서 만드는 캔들은 화재·임대 계약 위험이 있는데 보험도 집주인 허락도 없다
+- 무죄 조건: 다섯 달 안에 월 57건 도달 확인 · 휴직/재고용 약속을 서면으로 · 집주인 동의와 제조물 책임 보험
+- 선고: 아직 사표를 내지 말고 세 가지를 갖춘 뒤 다시 가져오라
+
 ## 💡 아이디어
 
-- **2단 검토 파이프라인**: Council로 선택지 중 하나를 고른 뒤, 고른 안을 8렌즈 모드에 넣어 사전 부검과 철수 기준까지 받아 두면 "왜 이걸 골랐는가"와 "언제 접을 것인가"가 한 번에 정리됩니다.
+- **3단 검토 파이프라인**: Council로 선택지 중 하나를 고르고 → 고른 안을 8렌즈 모드로 사전 부검·철수 기준까지 받고 → 보완한 최종안을 `/court` 로 표결해 무죄 조건을 실행 체크리스트로 옮깁니다. "왜 골랐나·언제 접나·무엇을 고쳐야 통과하나"가 한 번에 정리됩니다.
 - **결정 이력 아카이브**: 8렌즈 모드를 Claude Project로 운영하면 결정 이력이 프로젝트에 누적됩니다. 몇 달 뒤 완화 요약의 조기 경고 신호가 실제로 나타났는지 돌아보는 회고 자료로 씁니다.
 - **AI 서비스 검증**: Council 구조를 AI 모델의 성능 개선·오류 검증에 활용하면 더 신뢰할 수 있는 AI 서비스를 만드는 데 도움이 됩니다.
 - **전문 분야 의사결정**: 복잡한 법률, 금융, 의료 분야의 의사결정 과정에 적용해 여러 관점을 종합하고 잠재적 리스크를 미리 파악합니다. (최종 판단은 반드시 해당 분야 전문가가 합니다.)
@@ -236,19 +320,24 @@ Claude Code 환경이 아직 없다면, 같은 구조를 대화창에 직접 지
 - **날카로움이 정상**: 비판이 날카로운 게 정상 동작입니다. 부드럽게 돌려 말하도록 유도하면 진짜 문제 발견이라는 목적이 무력화됩니다.
 - **Council은 Claude Code CLI 필요**: 해당 환경에 익숙하지 않으면 진입 장벽이 있습니다. 먼저 8렌즈 모드나 위의 맛보기 프롬프트로 시작하세요.
 - **역할 설계가 품질을 좌우**: Council 에이전트 역할을 커스터마이징할 때 명확하고 구체적인 프롬프트를 써야 결과의 질이 올라갑니다.
-- **과잉 사용 금지**: 두 방식 모두 복잡한 사고 과정을 거치므로 간단한 사실 확인 질문에는 과합니다. 사소한 결정은 가볍게, 큰 결정은 깊게.
+- **법정은 사용량이 크다**: 재판 한 번에 하위 에이전트가 최대 17번 호출됩니다. 빠듯하면 `--quick`(11회)이나 `--jury 3`(8회)으로 시작하세요.
+- **두 번째 의견일 뿐**: 배심원·위원은 언어 모델입니다. 법률·재무·의료 결정의 최종 판단은 전문가에게 받습니다.
+- **과잉 사용 금지**: 세 방식 모두 복잡한 사고 과정을 거치므로 간단한 사실 확인 질문에는 과합니다. 사소한 결정은 가볍게, 큰 결정은 깊게.
 - **입력이 구체적일수록**: 숫자·기간·조건이 빠진 결정은 일반론적 비판만 돌아옵니다. 템플릿의 `[ ]` 를 최대한 구체적으로 채우세요.
 
 ## 출처
 
 - [https://abounding-helmet-0e4.notion.site/37873c7b15ad819bb322de10b68e4982?pvs=149](https://abounding-helmet-0e4.notion.site/37873c7b15ad819bb322de10b68e4982?pvs=149)
 - [https://abounding-helmet-0e4.notion.site/Council-34f73c7b15ad8196b771daa0a2bd85cf?pvs=149](https://abounding-helmet-0e4.notion.site/Council-34f73c7b15ad8196b771daa0a2bd85cf?pvs=149)
+- [lazyowen.com 클로드 법정 가이드](https://lazyowen.com/guides/claude-court-jury-skill)
+- [https://github.com/alexyc9381/court-skill](https://github.com/alexyc9381/court-skill)
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 2개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 3개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
 | 결정을 8렌즈로 반박 검토 | `devils-advocate-review-mode` | [abounding-helmet-0e4.notion.site](https://abounding-helmet-0e4.notion.site/37873c7b15ad819bb322de10b68e4982?pvs=149) |
 | AI 위원회로 의사결정 고도화 | `multi-agent-council-system` | [abounding-helmet-0e4.notion.site](https://abounding-helmet-0e4.notion.site/Council-34f73c7b15ad8196b771daa0a2bd85cf?pvs=149) |
+| 아이디어 클로드 법정에 세우기 | `claude-court-jury-skill` | [lazyowen.com](https://lazyowen.com/guides/claude-court-jury-skill?fbclid=PAVERFWAU7HkBleHRuA2FlbQIxMABwZG9mAmZkaWQWUQN9_Vv9QNx_2lIDJ0XgCYAWzFxzknNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp8W1mvPQjlRrkAXuAyIUFi0yRPfhiRtaZVV4Ivpbd3Bxh8b5PuZgt7Lzvtxk_aem_LqDj_TCMWSdDibCemS6cgA) |

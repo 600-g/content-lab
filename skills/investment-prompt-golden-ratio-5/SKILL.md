@@ -2,6 +2,7 @@
 name: investment-prompt-golden-ratio-5
 description: **Claude·Gemini·ChatGPT**로 주식 투자 분석을 하는 목적별 프롬프트 모음 — 뉴스 호재·악재 판별, PER·PBR·ROE 종목 비교, 미국 증시 30초 리포트, 외국인·기관 수급, 주도 섹터·대장주, 긍정 vs 부정 AI 토론, 돈치안 백테스트, MCP 포트폴리오 에이전트.
 origin: content-lab
+created: 2026-06-12
 grade: S
 difficulty: 중급
 category: 프롬프트

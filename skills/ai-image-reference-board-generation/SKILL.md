@@ -1,7 +1,9 @@
 ---
 name: ai-image-reference-board-generation
-description: AI 이미지 생성 시 **일관성 유지**를 돕는 '레퍼런스 보드'를 만드는 스킬입니다.
+description: 사진 한 장으로 **캐릭터·포즈·오브젝트·장소·크리처·샷 보드**(설정 시트)를 **ChatGPT·Gemini** 이미지 생성에서 만들고, 그 보드를 다시 첨부해 같은 인물·제품·장소를 여러 장 일관되게 뽑는 법. 보드 6종 복붙 프롬프트, 다음 장 생성용 템플릿, 얼굴 보존·비율·한글 라벨 보강 줄, 증상별 처방 포함.
 origin: content-lab
+created: 2026-08-20
+refreshed: 2026-11-23
 grade: S
 difficulty: 초급
 category: 디자인
@@ -21,6 +23,21 @@ sources:
 주로 ChatGPT(이미지 생성 기능)나 Gemini와 같은 AI 이미지 생성 도구에서 활용됩니다. 3:4 비율의 세로 형식으로 요청하면 시트 형태의 결과물을 얻기 용이합니다. 유료 구독이 필요한 AI 도구가 더 안정적인 결과를 제공할 수 있지만, 일부 무료 대안 도구에서도 유사한 기능을 활용할 수 있습니다.
 
 ## 따라하기
+
+### 어떤 보드를 언제 쓰나
+
+| 지키고 싶은 것 | 보드 | 첨부할 사진 | 다음에 쓰는 곳 |
+|---|---|---|---|
+| 같은 사람 얼굴·옷 (브랜드 모델, 웹툰 주인공) | 🧍 캐릭터 보드 | 정면·밝은 인물 사진 | 시리즈 이미지, 카드뉴스 주인공 |
+| 같은 사람의 여러 동작 | 🤸 포즈 보드 | 전신 사진 | 릴스 콘티, 동작 컷 |
+| 같은 제품 모양·재질·색 | 📱 오브젝트 보드 | 제품 단독 사진(배경 단순) | 상세페이지, 광고 소재 |
+| 같은 배경·공간 | 🏙 장소 보드 | 장소 전경 사진 | 시간대·날씨만 바꾼 배경 |
+| 가상 캐릭터·마스코트 | 🦀 크리처 보드 | 캐릭터 그림·사진 | 캐릭터 IP 설정집 |
+| 사진 한 장 → 영상 콘티 | 🎬 샷 보드 | 장면 사진 1장 | 릴스·숏폼 콘티 |
+
+**어디서:** 이미지 업로드+생성이 되는 ChatGPT 또는 Gemini. **비율:** 원문 프롬프트가 모두 `3:4 vertical` 로 끝나므로 따로 지정하지 않아도 됩니다. 보드는 칸이 많아 칸당 얼굴이 작아지므로 **원본 사진은 고해상도**일수록 좋습니다.
+
+### 만드는 순서
 
 레퍼런스 보드를 만드는 과정은 크게 3단계로 나눌 수 있습니다.
 
@@ -151,6 +168,53 @@ Consistent cinematic color grade, 3:4 vertical.
 ```
 
 **💡 바꿔 쓰기**: 샷 이름을 원하는 컷으로 변경하여 자신만의 콘티 구성을 만들 수 있습니다.
+
+### 보드를 쓰는 다음 장 프롬프트 (바꿔 넣을 곳 표시)
+
+원문 3단계("이 보드의 인물 그대로 만들어줘")를 구체화한 템플릿입니다. 보드 이미지를 첨부하고 붙여넣습니다.
+
+```
+Use the attached reference board as the fixed design reference for [인물/제품/장소].
+Keep the exact same face, hairstyle, outfit, colors and proportions shown on the board.
+New scene: [새 장면].
+Pose / angle: [포즈·앵글].
+Aspect ratio: [비율]. No text, no board layout, single image.
+```
+
+채운 예시:
+
+```
+Use the attached reference board as the fixed design reference for the woman.
+Keep the exact same face, hairstyle, outfit, colors and proportions shown on the board.
+New scene: sitting at a sunny cafe window with a latte.
+Pose / angle: 3/4 left, looking out the window, soft smile.
+Aspect ratio: 4:5. No text, no board layout, single image.
+```
+
+- 한 대화에서 계속 이어 만들면 앞 결과가 맥락으로 남아 일관성이 더 좋아지는 편입니다. 새 대화를 열 때는 보드를 **다시 첨부**합니다.
+- 제품이면 `face, hairstyle, outfit` 을 `shape, material, logo position, colors` 로, 장소면 `key elements, architecture, colors` 로 바꿉니다.
+
+### 보강 한 줄 — 보드 프롬프트 끝에 덧붙이기
+
+> 원문에 없는 **일반적인 이미지 프롬프트 요령**입니다.
+
+| 목적 | 덧붙일 한 줄 |
+|---|---|
+| 얼굴·인물 보존 | `Every panel must show the identical person from the photo: same face shape, eyes, nose, mouth, skin tone and age. No beautification.` |
+| 해상도·칸 크기 | `High resolution. Fewer, larger panels are better than many tiny ones; faces must stay sharp.` |
+| 라벨 글자 깨짐 | `Labels in short English only (e.g. FRONT, SIDE, BACK), clean monospace, correctly spelled. No other text.` |
+| PROFILE 박스 값 지정 | `CHARACTER PROFILE: name [이름], age [나이], hair [머리], eyes [눈], wardrobe [옷], vibe [분위기].` → 예: `name Mina, age 28, hair black bob, eyes dark brown, wardrobe beige trench coat, vibe calm and warm.` |
+
+### 결과가 이상할 때
+
+| 증상 | 고치는 법 / 덧붙일 한 줄 |
+|---|---|
+| 칸마다 얼굴이 조금씩 다름 | 위 "얼굴·인물 보존" 줄 + 패널 수 줄이기(예: 04·05 삭제). 원본을 더 선명한 정면 사진으로 |
+| 칸이 너무 작아 얼굴이 뭉개짐 | 보드를 둘로 나눠 요청(예: 01~03 / 04~06) |
+| 라벨·PROFILE 글자가 깨짐 | 라벨은 영어 짧게, PROFILE 값은 직접 지정. 한글이 꼭 필요하면 보드는 영어로 만들고 한글은 나중에 편집 도구로 |
+| hex 코드가 실제 색과 안 맞음 | 보드의 hex 는 AI 가 지어낸 근사값일 수 있음 — 정확한 색이 필요하면 스포이드 도구로 다시 확인 |
+| 배경이 흰색·검정으로 나옴 | `Background must be warm beige textured paper, not white, not black.` (캐릭터 보드 원문 문구를 다른 보드에도 복사) |
+| 다음 장에서 보드 레이아웃째 다시 나옴 | 다음 장 프롬프트에 `single image, no board layout, no labels` 강조 |
 
 ### 💡 자주 묻는 질문
 

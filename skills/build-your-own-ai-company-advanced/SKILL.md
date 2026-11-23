@@ -1,8 +1,9 @@
 ---
 name: build-your-own-ai-company-advanced
-description: 혼자 쓰는 AI 비서(**Claude Cowork** 전역 지침·나를 아는 파일 3개·**Record a Skill**)부터 AI 직원팀(**agency-agents** 지휘자+실무자 6명, **머더디핀** 사무실 앱), 12부서→32명 **AI 가상회사**·대시보드, MCP 도구 조합까지 규모별로 골라 사무 업무를 자동화하는 가이드입니다.
+description: 혼자 쓰는 AI 비서(**Claude Cowork** 전역 지침·나를 아는 파일 3개·**Record a Skill**)부터 AI 직원팀(**agency-agents** 지휘자+실무자 6명, **머더디핀** 사무실 앱), 12부서→32명 **AI 가상회사**·동물 캐릭터 사무실 앱·대시보드, MCP 도구 조합까지 규모별로 골라 사무 업무를 자동화하는 가이드입니다.
 origin: content-lab
-grade: S
+created: 2026-08-20
+grade: A
 difficulty: 중급
 category: 자동화
 ai_tools: ["Claude", "Claude Code", "GPT", "Gemini", "Cursor", "Codex", "Ollama"]
@@ -19,6 +20,7 @@ sources:
   - https://instagram.com/p/DYYyIEqACDx/
   - https://app.notion.com/p/Claude-37cc601852d180d0a67ef81aa69742f0?source=copy_link
   - https://waiting-drug-536.notion.site/3-39ed86104de2802ea2c6ed01fd608b76?pvs=149
+  - https://www.threads.com/share/_gqHqwDUC/
 originals:
   - build-your-own-ai-company-advanced | AI 회사 설계하고 운영하기 | https://assorted-tennis-365.notion.site/_AI-_-_-_-3a9c680c75f08078a2a0ce1c4d43fcde?pvs=149
   - munder-difflin-claude-code-ai-office-setup | 클로드로 AI 직원팀 사무실 차리기 | https://neat-product-c0f.notion.site/AI-3e819ffaaaf1819091fecad0e151a1f9?pvs=149
@@ -31,6 +33,7 @@ originals:
   - ai-office | AI 오피스 핵심 기능 8가지 파악하기 | https://www.instagram.com/reel/DdGu4P0MjXk/
   - ai-office-automation-zip | AI 오피스 자동화 파일 실행 | https://drive.google.com/file/d/1rhHCd_JHlvY52p50OqE8y9jqcBTJrXxN/view?fbclid=PAVERFWATWSopwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp2Br5PtFQz3sN-L2_u9TToMUfDMgpHTot9GzqEymN9GNnVJv7y8nIVF9lsPX_aem_aHzTb8CJ3hQgbjL-yv9_bg
   - create-your-own-ai-company | AI 직원 12명으로 콘텐츠 회사 만들기 | https://assorted-tennis-365.notion.site/AI-_-_-3a9c680c75f08065b285dca9b41ac6ed?pvs=149
+  - claude-animal-character-ai-office-team | 캐릭터 AI 직원팀 구축하기 | https://www.threads.com/share/_gqHqwDUC/
 ---
 
 # AI 비서·직원·회사로 업무 자동화
@@ -387,6 +390,8 @@ O --> F["Ad Creative Strategist<br/>광고 문구 쓰고 시험"]
 
 #### 3-2. 설치 — 세 가지 길 중 하나
 
+먼저 Claude Code(Pro 이상)가 있어야 합니다. 없으면 터미널에 맥·리눅스 `curl -fsSL https://claude.ai/install.sh | bash`, 윈도우 PowerShell `irm https://claude.ai/install.ps1 | iex` 를 붙여 넣고, 새 창에서 `claude` 를 한 번 실행해 브라우저 로그인까지 끝냅니다. 4~6단계에서도 같은 방법을 씁니다.
+
 | 길 | 이럴 때 | 특징 |
 |---|---|---|
 | 1 · 앱에서 클릭 | 터미널이 낯설 때 (제일 쉬움) | 검색→Install, 앱이 파일을 최신으로 유지 |
@@ -443,83 +448,15 @@ Claude Code 를 열고 목표를 한 줄로 씁니다. 문장 안에 직원 이�
 
 ### 4단계. AI 직원팀 사무실 앱 — 머더디핀(Munder Difflin)
 
-머더디핀은 미드 '오피스(The Office)'를 패러디한 이름의 무료 오픈소스 데스크톱 앱(맥·윈도우·리눅스)으로, **클로드 코드를 엔진**으로 여러 AI 에이전트를 '직원'처럼 배치하고 사무실 화면에서 일을 나눠 처리하게 합니다. 원본: github.com/chaitanyagiri/munder-difflin (MIT 라이선스). NBC 드라마 '오피스'와 공식 관계는 없습니다.
+3단계의 직원팀을 **화면으로 보면서** 굴리고 싶을 때 쓰는 무료 오픈소스 데스크톱 앱(맥·윈도우·리눅스, MIT, github.com/HarnessMD/munder-difflin)입니다. Claude Code·Codex·Antigravity 같은 에이전트를 픽셀 사무실의 '직원'으로 앉히고, 팀장 **마이클**에게 목표 한 줄을 주면 일을 쪼개 나눠 맡깁니다. 작업 보드(tasks)로 누가 무엇을 하는지 봅니다.
 
-- 💰 앱은 무료지만 실제 작업은 내 **클로드 구독 사용량**을 그대로 씁니다. 클로드 코드는 무료 플랜에서 쓸 수 없으므로 **Pro 이상** 구독이 필수입니다.
-- ✅ 앱 설치·사무실 화면·직원 메모리·작업 보드는 무료판으로 그대로 쓰고, 받아쓰기·회의 기록 같은 부가 기능만 Pro 기능입니다.
+설치·첫 설정·직원 추가·예산 장치·흔한 에러는 전용 가이드 **`munder-difflin-ai-office-setup`** 에 있습니다. 이 가이드에서는 순서만 짚습니다.
 
-#### STEP 1. 클로드 코드 설치
-
-터미널을 엽니다(맥: 응용 프로그램 → 유틸리티 → 터미널 / 윈도우: 시작 메뉴에서 PowerShell). 내 컴퓨터에 맞는 한 줄을 붙여넣고 Enter.
-
-맥·리눅스:
-```
-curl -fsSL https://claude.ai/install.sh | bash
-```
-
-윈도우(PowerShell):
-```
-irm https://claude.ai/install.ps1 | iex
-```
-
-설치가 끝나면 창을 닫고 새 창을 엽니다. (3단계·5~6단계에서 Claude Code 가 필요할 때도 이 설치 방법을 그대로 씁니다.)
-
-#### STEP 2. 클로드 코드 로그인
-
-새 창에 입력하고 Enter.
-```
-claude
-```
-브라우저가 열리면 평소 쓰는 클로드 계정으로 로그인하고 허용을 누릅니다. 창에 입력칸이 뜨면 끝이고, 창은 닫아도 됩니다. 이미 로그인돼 있으면 바로 입력칸이 뜨니 그대로 넘어갑니다.
-
-#### STEP 3. 머더디핀 내려받기
-
-harnessmd.com/download 에서 내 컴퓨터에 맞는 버튼을 누릅니다.
-
-- **맥**: macOS · Apple silicon and Intel (dmg 파일, 인텔·애플 칩 모두 이 파일 하나)
-- **윈도우**: Windows · x64 (win-x64-setup.exe). 설치 없이 쓰려면 깃허브 Releases 에서 win-x64-portable.exe 를 받습니다.
-- **리눅스**: Linux · x86_64 (AppImage 파일)
-
-#### STEP 4. 설치하고 처음 열기
-
-- 맥: dmg 를 더블클릭하고, 뜬 창에서 앱 아이콘을 Applications 폴더로 끌어다 놓습니다.
-- 윈도우: setup.exe 를 더블클릭해 설치합니다.
-- 머더디핀을 실행합니다. 경고가 뜨면 맥은 시스템 설정 → 개인정보 보호 및 보안 맨 아래 "그래도 열기", 윈도우는 "Windows의 PC 보호" 창에서 추가 정보 → 실행.
-
-#### STEP 5. 로그인하고 첫 설정
-
-1. "How are you using Munder Difflin?" 에서 **On my own** 을 고릅니다.
-2. Sign in to continue 화면에서 브라우저가 열리면 이메일로 로그인하거나 가입합니다.
-3. 작업공간 이름을 정하고 일할 폴더를 고릅니다. 개발자가 아니면 **non technical** 을 고르면 어려운 용어가 줄어듭니다.
-4. 총괄 직원 이름칸에 **Michael** 을 적습니다.
-5. 엔진은 **Claude Code**. 옆에 Installed 가 보이면 STEP 1~2 가 제대로 된 것입니다.
-6. **Open the workspace** 를 누릅니다.
-7. "Go PRO on this machine" 창이 뜨면 **Continue with the free version**.
-
-#### STEP 6. 마이클에게 첫 일 시키기
-
-오른쪽 아래 Message Michael 칸을 누르고 붙여넣은 뒤 send.
-```
-마이클, 이번 주 인스타 캐러셀 기획해줘
-```
-왼쪽 사무실에서 직원 캐릭터들이 움직이며 일을 나눠 받는 걸 지켜봅니다.
-
-#### STEP 7. 직원 늘리고 역할 나누기
-
-1. Agents 화면에서 **Add an agent**.
-2. 엔진은 **Claude Code**.
-3. 이름에 역할을 적습니다. 예: 기획, 글쓰기, 검토
-4. 오른쪽 tasks 탭에서 누가 어떤 일을 하는지(TODO, DOING) 보드로 봅니다.
-
-#### STEP 8. 사용량 한도 걸어 두기
-
-기본값은 직원들이 묻지 않고 알아서 일하는 Autonomous 입니다. 사용량이 한꺼번에 빠지지 않게 한도를 겁니다.
-
-1. 오른쪽 위 톱니바퀴(설정) → **Autonomy & Budgets**.
-2. **CIRCUIT BREAKER** 가 on 인지 확인합니다.
-3. **FLOOR TOKEN BUDGET** 칸에 전체 한도 숫자를 적고 save. 한도를 넘는 직원은 먼저 말리고, 그래도 안 되면 멈춥니다.
-
-맥에서 마이크·손쉬운 사용 권한을 물을 수 있습니다(마이크는 말로 지시하는 voice 버튼용). 시스템 설정 → 개인정보 보호 및 보안에서 머더디핀을 켜 줍니다.
+1. 엔진(Claude Code 면 Pro 이상) 설치 **+ 로그인까지** — `claude` 를 한 번 실행
+2. harnessmd.com/download 에서 앱 설치 → On my own → 빈 작업 폴더 → 팀장 Michael, 엔진 옆 Installed 확인 → Continue with the free version
+3. **첫 일 전에** 설정 → Autonomy & Budgets 에서 CIRCUIT BREAKER on + FLOOR TOKEN BUDGET (기본값이 묻지 않고 일하는 Autonomous)
+4. Message Michael: `마이클, 이번 주 인스타 캐러셀 기획해줘`
+5. Add an agent 로 기획·글쓰기·검토처럼 역할을 이름에 적어 2~3명부터
 
 ---
 
@@ -695,6 +632,39 @@ TOP 3만 뽑아서 나한테 보고해줘. 내가 고르면 그때 대본 써.
 
 > 화면을 직접 만들지 않고 비슷한 경험만 원하면 4단계의 머더디핀이 이미 만들어진 사무실 화면·작업 보드를 제공합니다.
 
+#### 6-6. 작게 시작하는 캐릭터 사무실 앱 — 동물 캐릭터 7명 예시
+
+32명 설계가 부담스러우면 **7명짜리 캐릭터 사무실**로 같은 구조를 먼저 맛봅니다. Threads 크리에이터 ssaengcho 가 Claude 로 만든 로컬 앱 사례로, 동물의 숲풍 캐릭터를 사무실 배경 위에 두고 **캐릭터를 누르면 대화창이 열려** 실제 작업(카드뉴스·모션그래픽·상세페이지·이미지·영상)을 맡깁니다.
+
+| 캐릭터 | 자리 | 맡는 일 |
+|---|---|---|
+| 🦌 밤비 | 기획 팀장 | 총괄·웹 서치·기획·최종 검수 |
+| 🐥 삐앙 | 제작 팀장 | 중간 관리 — 팀원에게 일 배분 |
+| 🐰 토토 | 팀원 | 카드뉴스 제작 |
+| 🦔 도치 | 팀원 | 모션그래픽·음악 |
+| 🐿️ 토리 | 팀원 | 상세페이지 제작 |
+| 🐸 투투 | 팀원 | 이미지 생성 |
+| 🦆 꾸잉 | 팀원 | 영상 생성 |
+
+시작 프롬프트:
+
+```
+AI 캐릭터 직원들이 내 일을 나눠서 실제로 해 주는 로컬 앱을 만들고 싶어.
+```
+
+이어서 한 단계씩 시킵니다.
+
+1. 컨셉을 정하고 사무실 배경·캐릭터 이미지를 만든다
+2. 캐릭터마다 이름과 맡을 일을 정한다 (위 표처럼 팀장 2 + 팀원 5)
+3. 배경을 메인 화면으로 쓰고, 캐릭터를 누르면 대화창이 열리게 한다
+4. 대화창에서 시키면 그 캐릭터가 맡은 작업을 실제로 수행하게 연결한다
+5. 팀장이 팀원에게 일을 나눠 주고, 끝난 결과를 검수·수정 지시하게 한다
+6. 작업 가이드, PC·모바일 완료 알림 같은 편의 기능을 붙인다
+
+흐름 예: 밤비에게 "카드뉴스 만들어줘" → 삐앙이 토토에게 배분 → 토토 완료 시 PC·폰 알림 → 밤비가 검수·수정 지시 → 완성본 전달. 6-2 의 상태 5종 색 표시와 6-4 의 대표 지시창을 그대로 얹으면 32명 버전으로 키울 수 있습니다.
+
+> 작성자 팁: 이미지 생성·웹 배포까지 앱 안에서 하려면 GPT(이미지 API)를 함께 붙이면 좋다고 합니다. 다만 그 연동 방법은 원 게시물에 없으니, 이미지 담당 캐릭터는 처음엔 Gemini·ChatGPT 에서 만든 이미지를 받아 쓰는 식으로 시작하세요.
+
 ---
 
 ### 7단계. 확장편 — AI Office 통합 대시보드
@@ -790,6 +760,7 @@ agents-orchestrator 를 써서 이 앱을 알릴 준비를 해 줘. reddit-commu
 - **콘텐츠 아이디어 발굴·발행 (기본편)**: `AI_COMPANY.md` 와 함께 "오늘 업무 시작. 시장조사팀 → 기획 1팀 → 검수팀 순서로 진행하고, TOP 3만 뽑아서 나한테 보고해줘. 내가 고르면 그때 대본 써." → 조사·기획·자체 검수를 거친 TOP 3 가 나오고, 고른 아이디어의 대본 초안부터 제작·결과 기록까지 부서들이 순차 처리합니다.
 - **특정 원고 검토 (기본편)**: "브랜드 검수팀으로만 일해줘. 이 원고 검사하고 반려 사유만 말해줘. [원고 내용]" → 금칙어·근거·중복 기준에 걸리면 반려 사유와 함께 피드백합니다.
 - **실제 운영 시나리오 (심화편)**: 07시 전원 출근 → 시장조사팀이 회의실에서 인수인계 → 브랜드 인텔리전스팀·콘텐츠 전략 1팀이 분석·아이디어 도출 → TOP 3 선정 후 대표 승인 대기(버튼을 눌러야 진행) → 대본 작성 후 제작팀이 릴스·캐러셀 제작 → 성과 기록 후 비서실이 대표에게 최종 브리핑.
+- **캐릭터 사무실 앱 (6-6)**: 밤비(기획 팀장)에게 "이번 주 신상품 카드뉴스 5장 만들어줘" → 삐앙이 토토(카드뉴스)·투투(이미지)에게 나눠 맡기고, 완료 알림 후 밤비가 문구·톤을 검수해 수정본까지 받습니다.
 - **대표 지시창 (심화편)**:
   - 사용자: "왜 늦어져?"
   - 비서실장(AI): "원인은 하나예요 — 대표님 결재 대기입니다. 회의실에서 3명이 28초째 기다리고 있어요. 승인만 눌러주시면 바로 대본 작성으로 넘어갑니다. 그 외 연동 대기 3팀은 외부 연결 문제라 오늘 진행이 어려워요."
@@ -856,7 +827,7 @@ agents-orchestrator 를 써서 이 앱을 알릴 준비를 해 줘. reddit-commu
 | Record a Skill 메뉴가 안 보임 | Free 플랜, 웹/모바일 사용, 롤아웃 미적용, 구버전 앱 | Pro 이상·데스크톱 앱 확인, "Check for Updates" |
 | 녹화 스킬이 동작하지 않음 | Claude 앱이 꺼져 있음 | 앱을 실행 상태(백그라운드 포함)로 유지 |
 | Cowork 가 로컬 파일을 못 읽음 | 웹/모바일 코워크 사용, 폴더 미연결, OS 파일 권한 없음 | 데스크톱 앱에서 폴더 연결, OS 권한 허용 |
-| 머더디핀에서 Claude Code 옆에 Installed 가 안 보임 | 클로드 코드 미설치·미로그인 | STEP 1~2 를 먼저 끝내고 새 창에서 `claude` 확인 |
+| 머더디핀에서 Claude Code 옆에 Installed 가 안 보임 | 클로드 코드 미설치·미로그인 | 4단계 1번(설치+로그인)을 먼저 끝내고 새 창에서 `claude` 확인 |
 | 머더디핀이 안 열리고 경고가 뜸 | OS 보안 경고 | 맥 "그래도 열기" / 윈도우 추가 정보 → 실행 |
 | 머더디핀이 사용량을 한꺼번에 소진 | 기본값 Autonomous | CIRCUIT BREAKER on + FLOOR TOKEN BUDGET 설정 |
 | 지휘자가 엉뚱한 직원을 부르거나 헤맴 | 목표가 두 개 이상, 직원 이름 미기재 | 목표 한 줄·결과물 하나, 부를 직원 이름을 문장에 넣기 |
@@ -881,7 +852,7 @@ agents-orchestrator 를 써서 이 앱을 알릴 준비를 해 줘. reddit-commu
 
 ### 합쳐진 원본 문서
 
-이 문서는 아래 11개 문서를 하나로 합쳐 새로 정리한 것입니다.
+이 문서는 아래 12개 문서를 하나로 합쳐 새로 정리한 것입니다.
 
 | 원본 문서 | 원래 슬러그 | 원본 출처 |
 |---|---|---|
@@ -896,3 +867,4 @@ agents-orchestrator 를 써서 이 앱을 알릴 준비를 해 줘. reddit-commu
 | AI 오피스 핵심 기능 8가지 파악하기 | `ai-office` | [instagram.com](https://www.instagram.com/reel/DdGu4P0MjXk/) |
 | AI 오피스 자동화 파일 실행 | `ai-office-automation-zip` | [drive.google.com](https://drive.google.com/file/d/1rhHCd_JHlvY52p50OqE8y9jqcBTJrXxN/view?fbclid=PAVERFWATWSopwZG9mAmV4dG4DYWVtAjEwAHNydGMGYXBwX2lkDzEyNDAyNDU3NDI4NzQxNAABp2Br5PtFQz3sN-L2_u9TToMUfDMgpHTot9GzqEymN9GNnVJv7y8nIVF9lsPX_aem_aHzTb8CJ3hQgbjL-yv9_bg) |
 | AI 직원 12명으로 콘텐츠 회사 만들기 | `create-your-own-ai-company` | [assorted-tennis-365.notion.site](https://assorted-tennis-365.notion.site/AI-_-_-3a9c680c75f08065b285dca9b41ac6ed?pvs=149) |
+| 캐릭터 AI 직원팀 구축하기 | `claude-animal-character-ai-office-team` | [threads.com](https://www.threads.com/share/_gqHqwDUC/) |

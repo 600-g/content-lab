@@ -2,9 +2,10 @@
 name: marketing-skills-for-ai-agents
 description: GitHub **coreyhaines31/marketingskills** 를 프로젝트에 넣어 **Claude Code·Cursor·Codex** 에이전트가 CRO·카피·SEO·광고·그로스 등 47종 마케팅 업무를 검증된 작업 순서로 수행하게 하는 법 — `product-marketing` 기반 세팅, 자연어·슬래시 호출, 권장 순서.
 origin: content-lab
+created: 2026-09-16
 grade: A
 difficulty: 중급
-category: 자동화
+category: 개발
 ai_tools: ["Claude", "Claude Code", "Cursor", "Codex"]
 sources:
   - https://yongk.notion.site/34-39847642a71380dd9bf6e8f35ed826a4?pvs=149
