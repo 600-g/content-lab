@@ -217,19 +217,19 @@
       const j = await r.json();
       if (!j.configured) {
         stateText.textContent = "ADMIN_PIN 미설정";
-        stateDot.style.background = "#dc2626";
+        stateDot.dataset.state = "crit";
         return;
       }
       if (!j.key_present) {
         stateText.textContent = "LLM 키 없음 — ⚙️ 설정에서 GEMINI_API_KEY";
-        stateDot.style.background = "#f59e0b";
+        stateDot.dataset.state = "warn";
         return;
       }
       stateText.textContent = { claude_cli: (j.model_label || "Opus 5") + " · 실시간", anthropic: "Opus 대기", gemini: "Gemini 2.5 대기", ollama: "로컬 폴백 대기" }[j.provider] || "대기";
-      stateDot.style.background = "#3ddc85";
+      stateDot.dataset.state = "ok";
     } catch (e) {
       stateText.textContent = "상태 조회 실패";
-      stateDot.style.background = "#dc2626";
+      stateDot.dataset.state = "crit";
     }
   }
 

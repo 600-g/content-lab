@@ -34,10 +34,11 @@ const recentList = document.getElementById('recent-list');
 const recentCount = document.getElementById('recent-count');
 const recentEmpty = document.getElementById('recent-empty');
 
-const drawer = document.getElementById('drawer');
-const backdrop = document.getElementById('drawer-backdrop');
-const drawerToggle = document.getElementById('drawer-toggle');
-const drawerClose = document.getElementById('drawer-close');
+// 더보기 페이지 (폰: 탭 바 '더보기' → 오른쪽에서 push-in / 데스크톱: 본문 아래 카드)
+const morePage = document.getElementById('more-page');
+const moreTab = document.getElementById('more-tab');
+const moreBack = document.getElementById('more-back');
+const PHONE_MQ = window.matchMedia('(max-width: 720px)');
 
 const IS_MOBILE = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)
   || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform));
@@ -138,30 +139,52 @@ function foregroundFeedback() {
   } catch {}
 }
 
-// ── 드로어 ──────────────────────────────────────────────
-function openDrawer() {
-  drawer.classList.add('open');
-  drawer.setAttribute('aria-hidden', 'false');
-  backdrop.classList.remove('hidden');
-  document.body.classList.add('drawer-open');
-  document.body.style.overflow = 'hidden';
+// ── 화면 전환: #more / #settings 해시 ─────────────────────
+// 열 때 history 에 한 칸 쌓고(state.pushed), 닫을 때 그 칸만 되돌린다.
+// 해시로 직접 들어온 경우(/#more)는 뒤로 가기가 앱 밖으로 나가지 않게 replaceState 로 치운다.
+function leaveHash(hash) {
+  if (location.hash !== hash) return;
+  if (history.state && history.state.pushed) history.back();
+  else history.replaceState(null, '', location.pathname + location.search);
+}
+function enterHash(hash) {
+  if (location.hash !== hash) history.pushState({ pushed: true }, '', hash);
+}
+
+function isMoreOpen() { return morePage.classList.contains('open'); }
+
+function showMore() {
+  morePage.classList.add('open');
+  morePage.setAttribute('aria-hidden', 'false');
+  moreTab.setAttribute('aria-expanded', 'true');
   loadHealth();
   loadRecent();
 }
-function closeDrawer() {
-  drawer.classList.remove('open');
-  drawer.setAttribute('aria-hidden', 'true');
-  backdrop.classList.add('hidden');
-  document.body.classList.remove('drawer-open');
-  document.body.style.overflow = '';
+function hideMore() {
+  morePage.classList.remove('open');
+  morePage.setAttribute('aria-hidden', 'true');
+  moreTab.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('more-open');
 }
-drawerToggle.addEventListener('click', () => {
-  drawer.classList.contains('open') ? closeDrawer() : openDrawer();
-});
-drawerClose.addEventListener('click', closeDrawer);
-backdrop.addEventListener('click', closeDrawer);
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+function openMore(push = true) {
+  showMore();
+  if (PHONE_MQ.matches) document.body.classList.add('more-open');
+  if (push) enterHash('#more');
+}
+function closeMore() {
+  hideMore();
+  leaveHash('#more');
+}
+moreTab.addEventListener('click', () => { isMoreOpen() ? closeMore() : openMore(); });
+moreBack.addEventListener('click', closeMore);
+
+// 수집 탭을 누르면 더보기만 닫는다 (같은 주소라 페이지 이동 없이 돌아옴)
+document.querySelectorAll('[data-tab="collect"]').forEach(a => {
+  a.addEventListener('click', e => {
+    if (!isMoreOpen()) return;
+    e.preventDefault();
+    closeMore();
+  });
 });
 
 // ── Notion 딥링크 (모바일이면 notion:// 시도 + 폴백) ────
@@ -499,33 +522,30 @@ form.addEventListener('submit', async (e) => {
   await postCollect(payload);
 });
 
-// ── 시스템 상태 (드로어) ────────────────────────────────
+// ── 시스템 상태 (더보기 + 사이드바 요약) ────────────────────
+// 같은 값을 data-h 속성 요소 여러 곳(사이드바 카드·더보기 카드)에 그린다.
+function setHealth(key, text, cls = 'muted') {
+  document.querySelectorAll(`[data-h="${key}"]`).forEach(el => {
+    el.textContent = text;
+    el.className = cls;
+  });
+}
 async function loadHealth() {
   try {
     const d = await (await fetch('/healthz')).json();
-    const set = (id, ok) => {
-      const el = document.getElementById(id);
-      if (el) { el.textContent = ok ? '✅' : '❌'; el.className = 'dot ' + (ok ? 'ok' : 'bad'); }
-    };
-    set('health-gemini', d.gemini_configured);
-    const jobsEl = document.getElementById('health-jobs');
-    if (jobsEl) jobsEl.textContent = `${d.active_jobs || 0} / 대기 ${d.queued_jobs || 0}`;
-    const recEl = document.getElementById('health-recent');
-    if (recEl) recEl.textContent = (d.recent_count || 0) + '건';
-    const pushEl = document.getElementById('health-push');
-    if (pushEl) pushEl.textContent = d.push_configured
-      ? `구독 ${d.push_subscriptions || 0}` : '미설정';
-    const libEl = document.getElementById('health-library');
-    if (libEl) {
-      const lib = d.library || {};
-      libEl.textContent = lib.total != null
-        ? `${lib.total}건 · 임베딩 ${lib.embedded ?? '-'}` : '비활성';
-    }
+    const gemini = !!d.gemini_configured;
+    setHealth('gemini', gemini ? '✅' : '❌', gemini ? 'dot ok' : 'dot bad');
+    setHealth('jobs', `${d.active_jobs || 0} / 대기 ${d.queued_jobs || 0}`);
+    setHealth('recent', (d.recent_count || 0) + '건');
+    setHealth('push', d.push_configured ? `구독 ${d.push_subscriptions || 0}` : '미설정');
+    const lib = d.library || {};
+    setHealth('library', lib.total != null
+      ? `${lib.total}건 · 임베딩 ${lib.embedded ?? '-'}` : '비활성');
   } catch {}
 }
 document.getElementById('health-refresh')?.addEventListener('click', loadHealth);
 
-// ── 최근 수집 (드로어) ──────────────────────────────────
+// ── 최근 수집 (더보기) ──────────────────────────────────
 const recentSearchInput = document.getElementById('recent-search');
 const gradeFiltersEl = document.getElementById('grade-filters');
 let _recentCache = [];
@@ -623,7 +643,7 @@ const notifStatus = document.getElementById('notif-status');
 
 let _pin = '';
 
-function openSettings() {
+function showSettings() {
   settingsModal.classList.remove('hidden');
   settingsBackdrop.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -635,15 +655,43 @@ function openSettings() {
   updateNotifRow();
   setTimeout(() => pinInput.focus(), 100);
 }
-function closeSettings() {
+function hideSettings() {
   settingsModal.classList.add('hidden');
   settingsBackdrop.classList.add('hidden');
   document.body.style.overflow = '';
   _pin = '';
 }
-settingsToggle?.addEventListener('click', openSettings);
+function openSettings(push = true) {
+  showSettings();
+  if (push) enterHash('#settings');
+}
+function closeSettings() {
+  hideSettings();
+  leaveHash('#settings');
+}
+const settingsOpen = () => !settingsModal.classList.contains('hidden');
+settingsToggle?.addEventListener('click', () => openSettings());
+// 더보기·본문 어디서든 `[data-action="settings"]` 링크는 모달로 연다 (href 는 /#settings 폴백)
+document.querySelectorAll('[data-action="settings"]').forEach(a => {
+  a.addEventListener('click', e => { e.preventDefault(); hideMore(); openSettings(); });
+});
 settingsClose?.addEventListener('click', closeSettings);
 settingsBackdrop?.addEventListener('click', closeSettings);
+
+// 주소 해시로 화면 열기: /#more · /#settings (뒤로 가기도 여기로 온다)
+function routeHash() {
+  if (location.hash === '#more') {
+    if (!isMoreOpen()) openMore(false);
+  } else if (isMoreOpen()) {
+    hideMore();
+  }
+  if (location.hash === '#settings') {
+    if (!settingsOpen()) showSettings();
+  } else if (settingsOpen()) {
+    hideSettings();
+  }
+}
+window.addEventListener('popstate', routeHash);
 
 function renderSettingsFields(rows) {
   fieldsBox.innerHTML = rows.map(r => {
@@ -887,7 +935,7 @@ notifBtn?.addEventListener('click', async () => {
   document.body.appendChild(indicator);
 
   document.addEventListener('touchstart', (e) => {
-    if (document.body.classList.contains('drawer-open')) return;
+    if (document.body.classList.contains('more-open')) return;
     if (document.body.classList.contains('chat-open')) return;  // 채팅 시트 위에서 PTR 오발동 방지
     if (!settingsModal.classList.contains('hidden')) return;
     if (window.scrollY > 4) return;
@@ -936,8 +984,17 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { startPolling(); }
 });
 
+// Escape: 설정 모달 → 더보기 순으로 닫는다 (채팅은 chat.js 가 담당)
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (settingsOpen()) closeSettings();
+  else if (isMoreOpen()) closeMore();
+});
+
 // ── 초기화 ──────────────────────────────────────────────
 attachNotionHandlers();
+routeHash();                 // /#more · /#settings 로 직접 들어온 경우
+loadHealth();                // 사이드바 상태 카드 채우기
 registerServiceWorker().then(() => setupPush(false));  // 권한 이미 있으면 조용히 재구독
 startPolling();  // 즉시 1회 폴 + 활성 잡 있으면 2초 간격 유지 (없으면 pollJobs 가 자동 중단)
 console.log('[aiskillbox] v4.9 ready · Notification:', ('Notification' in window) ? Notification.permission : 'unsupported');

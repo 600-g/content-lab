@@ -1,0 +1,108 @@
+/* aiskillbox 디자인 토큰 — 맥박(MacBox, ~/Developer/guard-app/src/styles/tokens.css)과 같은 값. 단일 진실: 여기.
+   카탈로그(scripts/library/catalog_template.py)는 이 파일을 읽어 <style nonce> 안에 인라인한다(CSP default-src 'none').
+   디자인 토큰 — 색·간격·글자. 맥 시스템 설정 풍(차가운 회색·둥근 카드)이 기준이고 다크는 시스템 설정을 따른다.
+   원칙: 게이지·막대는 선명하게(빈 트랙도 또렷하게), 상단 영역에 blur·반투명 없음. */
+:root {
+  color-scheme: light dark;
+
+  --page: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --sidebar: #eaeaef;
+  --ink: #1d1d1f;
+  --ink-2: #48484a;
+  --ink-3: #6e6e73;
+  --line: #dcdce1;
+  --line-strong: #c7c7cc;
+  --card-line: rgba(0, 0, 0, 0.06);
+  --track: #d1d1d6;          /* 게이지의 빈 부분 — 흐리게 두지 않는다 */
+  --grid: #ebebf0;
+  --accent: #007aff;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2efff;
+  --series: #007aff;
+  --series-2: #48484a;
+  --seg-home: #007aff;
+  --seg-other: #8e8e93;
+
+  --ok: #2fb650;
+  --ok-bg: #e2f6e7;
+  --ok-ink: #17753a;
+  --warn: #ff9500;
+  --warn-bg: #fff0d9;
+  --warn-ink: #8a4f00;
+  --crit: #ff3b30;
+  --crit-bg: #ffe6e4;
+  --crit-ink: #c2261d;
+  --mute-bg: #e5e5ea;
+  --btn-bg: #ffffff;
+
+  /* 스킬 등급(S 즉시실행·A 절차·B 개념·C 정보) — 맥박의 상태 색을 재사용 */
+  --grade-s: #ff3b30;
+  --grade-a: #ff9500;
+  --grade-b: #007aff;
+  --grade-c: #8e8e93;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 32px;
+
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-btn: 0 0.5px 1px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c1c1e;
+    --surface: #2a2a2d;
+    --surface-2: #343437;
+    --sidebar: #232326;
+    --ink: #f5f5f7;
+    --ink-2: #d1d1d6;
+    --ink-3: #98989f;
+    --line: #3a3a3d;
+    --line-strong: #545458;
+    --card-line: rgba(255, 255, 255, 0.08);
+    --track: #4a4a4e;
+    --grid: #38383b;
+    --accent: #0a84ff;
+    --accent-ink: #ffffff;
+    --accent-soft: #12335c;
+    --series: #0a84ff;
+    --series-2: #c7c7cc;
+    --seg-home: #0a84ff;
+    --seg-other: #8e8e93;
+
+    --ok: #30d158;
+    --ok-bg: #173a22;
+    --ok-ink: #7ee797;
+    --warn: #ff9f0a;
+    --warn-bg: #42300a;
+    --warn-ink: #ffd27a;
+    --crit: #ff453a;
+    --crit-bg: #4a1b19;
+    --crit-ink: #ffa19c;
+    --mute-bg: #3a3a3d;
+    --btn-bg: #4a4a4e;
+    --grade-b: #0a84ff;
+    --grade-c: #98989f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-btn: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  }
+}
+
+[hidden] { display: none !important; }   /* gotcha 40 — author display 에 지지 않게 */

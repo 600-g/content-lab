@@ -170,7 +170,7 @@ class ArchiveRoutesTest(unittest.TestCase):
     def test_catalog_without_archive_has_no_footer(self):
         idx = lib_index.load_index(self.root)
         html = render_catalog(idx, archived_count=0)
-        self.assertNotIn('href="/archive"', html)
+        self.assertNotIn("보관함 보기", html)   # 내비에는 /archive 링크가 항상 있다 — 하단 안내문만 검사
         self.assertIn('data-created=', html)
 
 

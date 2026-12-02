@@ -295,3 +295,101 @@ class MarkdownRobustnessTest(unittest.TestCase):
         out = cat.sanitize_html('<a href="#step-2">2단계</a><a href="https://x.com">외부</a>')
         self.assertNotIn('href="#step-2" target="_blank"', out)
         self.assertIn('href="https://x.com" target="_blank"', out)
+
+
+# ── 맥박(MacBox) 디자인 전환 (2026-12-02) ─────────────────────────
+from pathlib import Path as _Path  # noqa: E402
+
+from scripts.library import catalog_template as T  # noqa: E402
+
+
+class MacboxDesignTest(unittest.TestCase):
+    """토큰 인라인 · 옛 네온 흔적 제거 · 내비 · theme-color."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = make_mirror()
+        idx = lib_index.load_index(cls.root)
+        cls.catalog = cat.render_catalog(idx, nonce="dn1")
+        cls.page = cat.render_skill_page(idx.records[0], idx, nonce="dn2")
+        cls.archive = cat.render_catalog(idx, nonce="dn3", archive_mode=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.root, ignore_errors=True)
+
+    def test_tokens_inlined_from_static_file_in_nonce_style(self):
+        for html_text, nonce in ((self.catalog, "dn1"), (self.page, "dn2"), (self.archive, "dn3")):
+            self.assertIn(f'<style nonce="{nonce}">', html_text)
+            self.assertIn("--page:#f5f5f7", html_text)        # static/tokens.css 에서 온 값
+            self.assertIn("--safe-top:env(safe-area-inset-top,0px)", html_text)
+            self.assertIn("[hidden]{display:none !important}", html_text)
+
+    def test_missing_tokens_file_raises_clear_error(self):
+        with self.assertRaises(RuntimeError) as ctx:
+            T._load_tokens(_Path("/nonexistent/none/tokens.css"))
+        self.assertIn("tokens.css", str(ctx.exception))
+
+    def test_old_neon_remnants_gone(self):
+        banned = ["--cyan", "--magenta", "--bg:", "bg-fx", "Galmuri", "galmuri", "backdrop-filter",
+                  "shadow-hard", "glow", "text-shadow", "filter:blur", "scanline", "repeating-linear-gradient"]
+        for html_text in (self.catalog, self.page, self.archive):
+            for word in banned:
+                self.assertNotIn(word, html_text, word)
+
+    def test_no_hex_in_page_specific_css(self):
+        # tokens.css 가 팔레트의 단일 진실. 페이지 CSS 에는 hex 가 없다 (내비 타일 색 블록만 예외)
+        for css in (T.BASE_BODY_CSS, T.CATALOG_CSS, T.PAGE_CSS):
+            self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css), css[:80])
+
+    def test_theme_color_follows_system_scheme(self):
+        for html_text in (self.catalog, self.page):
+            metas = re.findall(r'<meta name="theme-color" media="([^"]+)" content="([^"]+)"', html_text)
+            self.assertEqual(metas, [("(prefers-color-scheme: light)", "#f5f5f7"),
+                                     ("(prefers-color-scheme: dark)", "#1c1c1e")])
+
+    def test_topbar_is_opaque_and_status_cover_uses_page_color(self):
+        self.assertIn("background:var(--page)", T.BASE_BODY_CSS)
+        self.assertIn(".status-cover{display:none;", T.BASE_BODY_CSS)
+        self.assertNotIn("backdrop", T.BASE_BODY_CSS)
+
+    def test_grade_badges_use_grade_tokens(self):
+        for g in "SABC":
+            self.assertIn(f".g-{g}{{background:color-mix(in srgb,var(--grade-{g.lower()}) 15%", T.BASE_BODY_CSS)
+
+    def test_catalog_nav_marks_current_page_once_per_menu(self):
+        nav = T.nav_html("catalog")
+        self.assertEqual(nav.count('aria-current="page"'), 2)     # 사이드바 1 + 탭 바 1
+        self.assertIn('<a class="nav-item" href="/catalog" aria-current="page">', nav)
+        self.assertIn('<a class="tab" href="/catalog" aria-current="page">', nav)
+
+    def test_tab_bar_has_four_items_with_more_link(self):
+        nav = T.nav_html("collect")
+        tab_html = nav[nav.index('<nav class="tabbar"'):]
+        self.assertEqual(tab_html.count('class="tab"'), 4)
+        for href in ("/", "/catalog", "/connect", "/#more"):
+            self.assertIn(f'class="tab" href="{href}"', tab_html)
+
+    def test_archive_and_settings_light_up_the_more_tab(self):
+        for key in ("archive", "settings"):
+            tab_html = T.nav_html(key)
+            tab_html = tab_html[tab_html.index('<nav class="tabbar"'):]
+            self.assertIn('class="tab" href="/#more" aria-current="page"', tab_html, key)
+
+    def test_unknown_nav_key_raises(self):
+        with self.assertRaises(ValueError):
+            T.nav_html("nope")
+
+    def test_pages_embed_shared_nav(self):
+        self.assertIn(T.nav_html("catalog"), self.catalog)
+        self.assertIn('href="/archive" aria-current="page"', self.archive)
+        self.assertIn('class="tab" href="/#more" aria-current="page"', self.archive)
+        self.assertIn('class="nav-item" href="/catalog"', self.page)   # 게시글도 같은 내비
+
+    def test_skill_page_is_push_in_detail_without_tab_bar(self):
+        self.assertIn('<body class="detail">', self.page)
+        self.assertIn("body.detail .tabbar{display:none}", T.PAGE_CSS)
+
+    def test_galmuri_font_link_removed_pretendard_kept(self):
+        self.assertNotIn("galmuri", T.FONT_LINKS)
+        self.assertIn("pretendard", T.FONT_LINKS)

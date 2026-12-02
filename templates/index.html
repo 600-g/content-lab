@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#05070d">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="aiskillbox">
@@ -11,10 +12,10 @@
 <title>aiskillbox · 두근컴퍼니 스킬 자산화</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+<link rel="stylesheet" href="/static/tokens.css?v={{ build_id }}">
 <link rel="stylesheet" href="/static/style.css?v={{ build_id }}">
 </head>
 <body>
@@ -22,97 +23,189 @@
      맨 위에 화면 폭 전체·불투명·6px 이상인 고정 띠가 있으면 iOS 가 그 색으로 상태바를 칠하고 블러를 그리지 않는다 -->
 <div class="status-cover" aria-hidden="true"></div>
 
-<div class="bg-fx" aria-hidden="true"></div>
-
-<header class="topbar">
+<!-- 데스크톱 사이드바 (폰에서는 숨고 아래 탭 바가 같은 내비 역할) -->
+<aside class="sidebar">
   <div class="brand">
-    <span class="brand-logo">🧠</span>
+    <span class="brand-mark" aria-hidden="true">🧠</span>
     <span class="brand-name">aiskillbox</span>
   </div>
-  <div class="topbar-actions">
-    <a id="catalog-chip" class="chip" href="{{ catalog_url }}"
-       title="스킬 도서관 — 수집한 스킬 게시판">
-      <span>📚</span><span class="chip-label">도서관</span>
-    </a>
-    <a id="connect-chip" class="chip" href="/connect" title="내 코드로 Claude 에 MCP 연동">
-      <span>🔌</span><span class="chip-label">MCP</span>
-    </a>
-    <button id="settings-toggle" class="icon-btn" aria-label="설정" title="설정">⚙️</button>
-    <button id="drawer-toggle" class="drawer-toggle" aria-label="메뉴">
-      <span></span><span></span><span></span>
-    </button>
+  <nav class="nav-list" aria-label="주요 메뉴">
+    <a class="nav-item on" href="/" aria-current="page"><span class="tile tile-collect" aria-hidden="true">📥</span><span>수집</span></a>
+    <a class="nav-item" href="{{ catalog_url }}"><span class="tile tile-catalog" aria-hidden="true">📚</span><span>도서관</span></a>
+    <a class="nav-item" href="/archive"><span class="tile tile-archive" aria-hidden="true">🗂</span><span>보관함</span></a>
+    <a class="nav-item" href="/connect"><span class="tile tile-connect" aria-hidden="true">🔌</span><span>MCP 연결</span></a>
+    <button id="settings-toggle" type="button" class="nav-item"><span class="tile tile-settings" aria-hidden="true">⚙️</span><span>설정</span></button>
+  </nav>
+  <div class="status-card" aria-label="시스템 상태 요약">
+    <div class="status-row"><span>Gemini API</span><span data-h="gemini" class="dot">⏳</span></div>
+    <div class="status-row"><span>잡 (처리/대기)</span><span data-h="jobs" class="muted">-</span></div>
   </div>
-</header>
+</aside>
 
-<main>
-  <section class="hero">
-    <h1>티끌 모아 태산</h1>
-    <p>URL 한 줄 · 붙여넣은 글 한 편씩 모아 두근컴퍼니 영구 자산으로</p>
-  </section>
+<div class="main">
+  <header class="topbar">
+    <h1>수집</h1>
+  </header>
 
-  <section class="collect-card">
-    <div class="mode-tabs" role="tablist" aria-label="입력 방식">
-      <button type="button" class="mode-tab on" id="mode-url"
-              role="tab" aria-selected="true" aria-controls="pane-url">🔗 링크</button>
-      <button type="button" class="mode-tab" id="mode-text"
-              role="tab" aria-selected="false" aria-controls="pane-text">✍️ 텍스트</button>
-      <button type="button" class="mode-tab" id="mode-bench"
-              role="tab" aria-selected="false" aria-controls="pane-bench">🔍 벤치마킹</button>
-    </div>
-    <form id="collect-form" autocomplete="off">
-      <div class="input-wrap" id="pane-url" role="tabpanel" aria-labelledby="mode-url">
-        <input type="url" id="url" name="url"
-               inputmode="url" enterkeyhint="go"
-               autocapitalize="off" autocorrect="off" spellcheck="false"
-               placeholder="https://youtu.be/... · github.com/... · instagram.com/...">
+  <div class="content">
+    <!-- 수집 화면 -->
+    <section id="view-collect" class="view-collect">
+      <section class="card collect-card">
+        <p class="lede">URL 한 줄 · 붙여넣은 글 한 편씩 모아 두근컴퍼니 영구 자산으로</p>
+        <div class="mode-tabs" role="tablist" aria-label="입력 방식">
+          <button type="button" class="mode-tab on" id="mode-url"
+                  role="tab" aria-selected="true" aria-controls="pane-url">🔗 링크</button>
+          <button type="button" class="mode-tab" id="mode-text"
+                  role="tab" aria-selected="false" aria-controls="pane-text">✍️ 텍스트</button>
+          <button type="button" class="mode-tab" id="mode-bench"
+                  role="tab" aria-selected="false" aria-controls="pane-bench">🔍 벤치마킹</button>
+        </div>
+        <form id="collect-form" autocomplete="off">
+          <div class="input-wrap" id="pane-url" role="tabpanel" aria-labelledby="mode-url">
+            <input type="url" id="url" name="url"
+                   inputmode="url" enterkeyhint="go"
+                   autocapitalize="off" autocorrect="off" spellcheck="false"
+                   placeholder="https://youtu.be/... · github.com/... · instagram.com/...">
+          </div>
+          <div class="input-wrap text-wrap" id="pane-text" role="tabpanel"
+               aria-labelledby="mode-text" hidden>
+            <input type="text" id="text-title" class="text-title"
+                   placeholder="제목 (선택 — 비우면 본문에서 자동 추출)" maxlength="200">
+            <textarea id="text-body" rows="8" maxlength="200000"
+                      placeholder="여기에 본문을 그대로 붙여넣으세요.&#10;로그인 벽 때문에 스크랩이 안 되는 ChatGPT 공유·인스타 캡션·뉴스레터도 이 방식이면 등록됩니다."></textarea>
+            <input type="url" id="text-origin" class="text-origin"
+                   inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   placeholder="원본 링크 (선택 — 출처로만 기록)">
+            <p class="mini muted" id="text-counter">0자 · 최소 200자</p>
+          </div>
+          <div class="input-wrap text-wrap" id="pane-bench" role="tabpanel"
+               aria-labelledby="mode-bench" hidden>
+            <input type="url" id="bench-url" class="text-title"
+                   inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   placeholder="분석할 링크 (릴스·쇼츠·유튜브·웹페이지)">
+            <textarea id="bench-note" rows="4" maxlength="2000"
+                      placeholder="설명/질문 — 예: 이 릴스 어떤 AI 툴·스킬로 만든 건지 분석하고 똑같이 만드는 법 스킬로"></textarea>
+            <p class="mini muted" id="bench-counter">0 / 2000자</p>
+          </div>
+          <button type="submit" id="submit-btn" class="btn-primary">
+            <span class="btn-label">수집 시작</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="hint" id="hint-url">💡 제출하면 입력칸이 바로 비워져요 · 계속 넣으면 <b>순차 처리</b> · 완료 시 알림</p>
+          <p class="hint" id="hint-text" hidden>💡 스크랩 없이 <b>바로 분석</b> · 같은 텍스트를 다시 넣으면 중복으로 잡혀요</p>
+          <p class="hint" id="hint-bench" hidden>💡 링크 내용 + 내 질문으로 <b>쓰인 도구·기법 추정(확실/추정 구분)과 재현 절차</b>를 스킬로 · 일반 스킬과 따로 저장돼요</p>
+        </form>
+      </section>
+
+      <section class="job-queue">
+        <h2 class="section-title">작업 큐</h2>
+        <ul id="job-list" class="job-list"></ul>
+        <p id="job-empty" class="empty card-empty">아직 작업이 없어요. URL 이나 텍스트를 넣어보세요.</p>
+      </section>
+    </section>
+
+    <!-- 더보기: 폰에서는 오른쪽에서 밀려 들어오는 페이지, 데스크톱에서는 수집 아래 카드 묶음 -->
+    <section id="more-page" class="more-page" aria-label="더보기" aria-hidden="true">
+      <header class="topbar more-topbar">
+        <button id="more-back" class="back-btn" type="button" aria-label="뒤로">‹ 뒤로</button>
+        <h1>더보기</h1>
+      </header>
+
+      <div class="more-body">
+        <section class="card">
+          <div class="card-head">
+            <h2>최근 수집 <span id="recent-count" class="muted"></span></h2>
+          </div>
+          <input type="search" id="recent-search" class="search-input"
+                 placeholder="🔍 검색 (제목·태그·카테고리)"
+                 autocomplete="off">
+          <div class="filter-chips" id="grade-filters">
+            <button type="button" data-filter="all" class="chip-filter active">전체</button>
+            <button type="button" data-filter="S" class="chip-filter grade-S">S</button>
+            <button type="button" data-filter="A" class="chip-filter grade-A">A</button>
+            <button type="button" data-filter="B" class="chip-filter grade-B">B</button>
+            <button type="button" data-filter="C" class="chip-filter grade-C">C</button>
+          </div>
+          <ul id="recent-list" class="recent-list"></ul>
+          <p id="recent-empty" class="empty hidden">검색 결과 없음 또는 아직 수집된 스킬이 없어요.</p>
+        </section>
+
+        <section class="card">
+          <h2>스킬 라이브러리</h2>
+          <div class="link-grid">
+            <a class="link-card" href="{{ catalog_url }}">
+              <span class="tile tile-catalog" aria-hidden="true">📚</span>
+              <span class="link-text">
+                <b>스킬 도서관</b>
+                <small>게시판 — 카테고리·검색·본문 읽기</small>
+              </span>
+              <span class="link-chev" aria-hidden="true">›</span>
+            </a>
+            <a class="link-card" href="/api/library/search?q=" target="_blank" rel="noopener"
+               id="library-api-link" title="에이전트용 검색 API">
+              <span class="tile tile-connect" aria-hidden="true">🔎</span>
+              <span class="link-text">
+                <b>검색 API / MCP</b>
+                <small>/api/library/search?q=… · MCP search_skills</small>
+              </span>
+              <span class="link-chev" aria-hidden="true">›</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>보관함 · 설정</h2>
+          <ul class="row-list">
+            <li><a class="row-link" href="/archive"><span class="tile tile-archive" aria-hidden="true">🗂</span><span class="row-text">보관함</span><span class="link-chev" aria-hidden="true">›</span></a></li>
+            <li><a class="row-link" href="/connect"><span class="tile tile-connect" aria-hidden="true">🔌</span><span class="row-text">MCP 연결</span><span class="link-chev" aria-hidden="true">›</span></a></li>
+            <li><a class="row-link" href="/#settings" data-action="settings"><span class="tile tile-settings" aria-hidden="true">⚙️</span><span class="row-text">설정</span><span class="link-chev" aria-hidden="true">›</span></a></li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>시스템 상태</h2>
+            <button id="health-refresh" class="btn-secondary" type="button">새로고침</button>
+          </div>
+          <div class="health-grid">
+            <div class="health-row"><span>Gemini API</span><span data-h="gemini" class="dot">⏳</span></div>
+            <div class="health-row"><span>라이브러리 인덱스</span><span data-h="library" class="muted">-</span></div>
+            <div class="health-row"><span>잡 (처리/대기)</span><span data-h="jobs" class="muted">-</span></div>
+            <div class="health-row"><span>알림 구독</span><span data-h="push" class="muted">-</span></div>
+            <div class="health-row"><span>누적 수집</span><span data-h="recent" class="muted">-</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>도움말</h2>
+          <ul class="link-list">
+            <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini API 키 발급 →</a></li>
+            <li><a href="/healthz" target="_blank" rel="noopener">/healthz (raw JSON)</a></li>
+          </ul>
+        </section>
       </div>
-      <div class="input-wrap text-wrap" id="pane-text" role="tabpanel"
-           aria-labelledby="mode-text" hidden>
-        <input type="text" id="text-title" class="text-title"
-               placeholder="제목 (선택 — 비우면 본문에서 자동 추출)" maxlength="200">
-        <textarea id="text-body" rows="8" maxlength="200000"
-                  placeholder="여기에 본문을 그대로 붙여넣으세요.&#10;로그인 벽 때문에 스크랩이 안 되는 ChatGPT 공유·인스타 캡션·뉴스레터도 이 방식이면 등록됩니다."></textarea>
-        <input type="url" id="text-origin" class="text-origin"
-               inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
-               placeholder="원본 링크 (선택 — 출처로만 기록)">
-        <p class="mini muted" id="text-counter">0자 · 최소 200자</p>
-      </div>
-      <div class="input-wrap text-wrap" id="pane-bench" role="tabpanel"
-           aria-labelledby="mode-bench" hidden>
-        <input type="url" id="bench-url" class="text-title"
-               inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
-               placeholder="분석할 링크 (릴스·쇼츠·유튜브·웹페이지)">
-        <textarea id="bench-note" rows="4" maxlength="2000"
-                  placeholder="설명/질문 — 예: 이 릴스 어떤 AI 툴·스킬로 만든 건지 분석하고 똑같이 만드는 법 스킬로"></textarea>
-        <p class="mini muted" id="bench-counter">0 / 2000자</p>
-      </div>
-      <button type="submit" id="submit-btn">
-        <span class="btn-label">수집 시작</span>
-        <span class="btn-arrow">→</span>
-      </button>
-      <p class="hint" id="hint-url">💡 제출하면 입력칸이 바로 비워져요 · 계속 넣으면 <b>순차 처리</b> · 완료 시 알림</p>
-      <p class="hint" id="hint-text" hidden>💡 스크랩 없이 <b>바로 분석</b> · 같은 텍스트를 다시 넣으면 중복으로 잡혀요</p>
-      <p class="hint" id="hint-bench" hidden>💡 링크 내용 + 내 질문으로 <b>쓰인 도구·기법 추정(확실/추정 구분)과 재현 절차</b>를 스킬로 · 일반 스킬과 따로 저장돼요</p>
-    </form>
-  </section>
+    </section>
 
-  <section class="job-queue">
-    <h2 class="section-title">작업 큐</h2>
-    <ul id="job-list" class="job-list"></ul>
-    <p id="job-empty" class="empty">아직 작업이 없어요. URL 이나 텍스트를 넣어보세요.</p>
-  </section>
-</main>
+    <footer class="app-foot">
+      <p class="mini muted">AISKILLBOX v4.9 · 두근컴퍼니 콘텐츠랩</p>
+    </footer>
+  </div>
+</div>
 
-<footer>
-  <p class="mini muted">AISKILLBOX v4.9 · 두근컴퍼니 콘텐츠랩</p>
-</footer>
+<!-- 폰 하단 탭 바: 수집 · 도서관 · MCP · 더보기 -->
+<nav class="tabbar" aria-label="하단 메뉴">
+  <a class="tab on" href="/" data-tab="collect" aria-current="page"><span class="tab-ico" aria-hidden="true">📥</span><span>수집</span></a>
+  <a class="tab" href="{{ catalog_url }}"><span class="tab-ico" aria-hidden="true">📚</span><span>도서관</span></a>
+  <a class="tab" href="/connect"><span class="tab-ico" aria-hidden="true">🔌</span><span>MCP</span></a>
+  <button id="more-tab" class="tab" type="button" aria-controls="more-page" aria-expanded="false"><span class="tab-ico" aria-hidden="true">•••</span><span>더보기</span></button>
+</nav>
 
 <!-- 설정 모달 (PIN 보호) -->
 <div id="settings-backdrop" class="modal-backdrop hidden"></div>
 <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="설정">
   <div class="modal-head">
     <h3>⚙️ 설정</h3>
-    <button id="settings-close" class="drawer-close" aria-label="닫기">✕</button>
+    <button id="settings-close" class="icon-close" type="button" aria-label="닫기">✕</button>
   </div>
 
   <!-- 1단계: PIN -->
@@ -122,7 +215,7 @@
            inputmode="numeric" placeholder="🔒 PIN 입력"
            autocomplete="off">
     <p id="settings-pin-error" class="set-error"></p>
-    <button id="settings-pin-submit" class="btn-primary-full">확인</button>
+    <button id="settings-pin-submit" class="btn-primary-full" type="button">확인</button>
   </div>
 
   <!-- 2단계: 키 편집 -->
@@ -132,17 +225,17 @@
         <b>🔔 완료 알림</b>
         <span id="notif-status" class="mini muted">확인 중...</span>
       </div>
-      <button id="notif-toggle" class="btn-secondary hidden">알림 켜기</button>
+      <button id="notif-toggle" class="btn-secondary hidden" type="button">알림 켜기</button>
     </div>
     <div id="settings-fields" class="settings-fields"></div>
     <p id="settings-msg" class="set-msg"></p>
-    <button id="settings-save" class="btn-primary-full">저장</button>
+    <button id="settings-save" class="btn-primary-full" type="button">저장</button>
     <p class="mini muted">저장 즉시 적용돼요. 빈 칸은 기존 값을 유지해요.</p>
 
     <div class="invite-box">
       <div class="invite-head">
         <b>🎟 초대코드</b>
-        <button id="invite-new" class="btn-secondary">+ 새 코드</button>
+        <button id="invite-new" class="btn-secondary" type="button">+ 새 코드</button>
       </div>
       <ul id="invite-list" class="invite-list"></ul>
       <p class="mini muted">코드 하나로 여러 기기를 등록할 수 있어요. <b>관리자</b> = 수집·설정까지 전부, <b>일반</b> = 도서관만,
@@ -150,78 +243,6 @@
     </div>
   </div>
 </div>
-
-<!-- 측면 드로어 -->
-<div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-<aside id="drawer" class="drawer" aria-label="메뉴" aria-hidden="true">
-  <div class="drawer-head">
-    <h3>메뉴</h3>
-    <button id="drawer-close" class="drawer-close" aria-label="닫기">✕</button>
-  </div>
-
-  <div class="drawer-body">
-
-    <section class="drawer-section">
-      <h4>최근 수집 <span id="recent-count" class="muted"></span></h4>
-      <input type="search" id="recent-search" class="search-input"
-             placeholder="🔍 검색 (제목·태그·카테고리)"
-             autocomplete="off">
-      <div class="filter-chips" id="grade-filters">
-        <button data-filter="all" class="chip-filter active">전체</button>
-        <button data-filter="S" class="chip-filter grade-S">S</button>
-        <button data-filter="A" class="chip-filter grade-A">A</button>
-        <button data-filter="B" class="chip-filter grade-B">B</button>
-        <button data-filter="C" class="chip-filter grade-C">C</button>
-      </div>
-      <ul id="recent-list" class="recent-list"></ul>
-      <p id="recent-empty" class="empty hidden">검색 결과 없음 또는 아직 수집된 스킬이 없어요.</p>
-    </section>
-
-    <section class="drawer-section">
-      <h4>스킬 라이브러리</h4>
-      <div class="link-grid">
-        <a class="link-card" href="{{ catalog_url }}">
-          <span class="link-icon">📚</span>
-          <span class="link-text">
-            <b>스킬 도서관</b>
-            <small>게시판 — 카테고리·검색·본문 읽기</small>
-          </span>
-          <span class="link-chev">→</span>
-        </a>
-        <a class="link-card" href="/api/library/search?q=" target="_blank" rel="noopener"
-           id="library-api-link" title="에이전트용 검색 API">
-          <span class="link-icon">🔎</span>
-          <span class="link-text">
-            <b>검색 API / MCP</b>
-            <small>/api/library/search?q=… · MCP search_skills</small>
-          </span>
-          <span class="link-chev">→</span>
-        </a>
-      </div>
-    </section>
-
-    <section class="drawer-section">
-      <h4>시스템 상태</h4>
-      <div class="health-grid">
-        <div class="health-row"><span>Gemini API</span><span id="health-gemini" class="dot">⏳</span></div>
-        <div class="health-row"><span>라이브러리 인덱스</span><span id="health-library" class="muted">-</span></div>
-        <div class="health-row"><span>잡 (처리/대기)</span><span id="health-jobs" class="muted">-</span></div>
-        <div class="health-row"><span>알림 구독</span><span id="health-push" class="muted">-</span></div>
-        <div class="health-row"><span>누적 수집</span><span id="health-recent" class="muted">-</span></div>
-      </div>
-      <button id="health-refresh" class="btn-secondary">새로고침</button>
-    </section>
-
-    <section class="drawer-section">
-      <h4>도움말</h4>
-      <ul class="link-list">
-        <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini API 키 발급 →</a></li>
-        <li><a href="/healthz" target="_blank" rel="noopener">/healthz (raw JSON)</a></li>
-      </ul>
-    </section>
-
-  </div>
-</aside>
 
 <!-- 자가 운영 채팅 패널 (Opus 4.8) -->
 <button id="chat-fab" type="button" aria-label="자가 운영 채팅" title="채팅으로 운영·설정 편집">
@@ -238,7 +259,7 @@
       <span>자가 운영 채팅</span>
       <span class="chat-sub" id="chat-state-text">상태 확인 중…</span>
     </div>
-    <button id="chat-close" type="button" aria-label="채팅 닫기">✕</button>
+    <button id="chat-close" class="icon-close" type="button" aria-label="채팅 닫기">✕</button>
   </header>
 
   <div id="chat-log" class="chat-log" aria-live="polite">
@@ -255,11 +276,11 @@
               placeholder="자연어로 요청. Enter = 전송, Shift+Enter = 줄바꿈"
               maxlength="12000"></textarea>
     <div class="chat-form-row">
-      <button id="chat-send" type="submit">전송</button>
-      <button id="chat-stop" type="button" class="chat-secondary" hidden>■ 중지</button>
-      <button id="chat-pin-btn" type="button" class="chat-secondary">PIN 입력</button>
-      <button id="chat-new" type="button" class="chat-secondary" title="맥락을 비우고 새로 시작">새 대화</button>
-      <button id="chat-close-bottom" type="button" class="chat-secondary">나가기</button>
+      <button id="chat-send" type="submit" class="btn-primary">전송</button>
+      <button id="chat-stop" type="button" class="btn-secondary" hidden>■ 중지</button>
+      <button id="chat-pin-btn" type="button" class="btn-secondary">PIN 입력</button>
+      <button id="chat-new" type="button" class="btn-secondary" title="맥락을 비우고 새로 시작">새 대화</button>
+      <button id="chat-close-bottom" type="button" class="btn-secondary">나가기</button>
       <span id="chat-session-tag" class="chat-session-tag" hidden>🔓 세션 활성</span>
     </div>
   </form>

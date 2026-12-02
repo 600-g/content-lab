@@ -271,7 +271,7 @@ def _build_id() -> str:
     """정적 파일 캐시 무효화 — app.js / chat.js / style.css / sw.js mtime 해시."""
     static_dir = Path(__file__).parent / "static"
     h = hashlib.md5()
-    for f in ("app.js", "chat.js", "style.css", "sw.js"):
+    for f in ("app.js", "chat.js", "style.css", "tokens.css", "sw.js"):
         p = static_dir / f
         if p.exists():
             h.update(str(int(p.stat().st_mtime)).encode())
@@ -593,7 +593,7 @@ def healthz():
     return jsonify({
         "ok": True,
         "service": "aiskillbox",
-        "version": "5.9",
+        "version": "6.0",
         "library": _library_health(),
         "last_failure": _last_failure(),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
