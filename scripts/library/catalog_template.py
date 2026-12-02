@@ -441,7 +441,7 @@ const rgrid = document.getElementById('rgrid');
 const rtitle = document.getElementById('rtitle');
 const rnote = document.getElementById('rnote');
 const ARCHIVE_MODE = resultsEl && resultsEl.dataset.archive === '1';
-const SEM_DELAY = 350;
+const SEM_DELAY = 700;   // 타이핑 중간마다 Gemini 임베딩 쿼터를 쓰지 않게 (v6.0)
 let semTimer = null, semFor = '', semHits = [];      // semHits: slug 배열 (서버 순)
 let semSeq = 0;
 function scheduleSemantic() {
@@ -910,6 +910,7 @@ SKILL_PAGE = """<!DOCTYPE html>
         <button class="btn primary" id="copy-md" type="button">SKILL.md 복사</button>
         {origin_button}
         <button class="btn" id="copy-link" type="button">링크 복사</button>
+        <a class="btn" href="/#chat=skill:{slug}">💬 채팅으로 고도화</a>
       </div>
       {notice_html}
       {callout}

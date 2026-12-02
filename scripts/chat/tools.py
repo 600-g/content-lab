@@ -34,6 +34,7 @@ class ToolSpec:
     input_schema: dict
     handler: Callable[..., Any]
     mutating: bool = False
+    hidden: bool = False   # True 면 모델 도구 목록에서 숨기고, 모델 디스패치도 거부 (코드 경로는 유지)
 
 
 REGISTRY: dict[str, ToolSpec] = {}
@@ -41,6 +42,11 @@ REGISTRY: dict[str, ToolSpec] = {}
 
 def register(spec: ToolSpec) -> None:
     REGISTRY[spec.name] = spec
+
+
+def model_specs() -> list[ToolSpec]:
+    """모델에게 열려 있는 도구만 (hidden 제외). 세 프로바이더 도구 목록이 전부 여기서 나온다."""
+    return [s for s in REGISTRY.values() if not s.hidden]
 
 
 def anthropic_tools() -> list[dict]:
@@ -51,7 +57,7 @@ def anthropic_tools() -> list[dict]:
             "description": s.description,
             "input_schema": s.input_schema,
         }
-        for s in REGISTRY.values()
+        for s in model_specs()
     ]
 
 
@@ -260,6 +266,16 @@ def _t_edit_skill_md(slug: str, new_content: str) -> dict:
         "mirror": str(mirror_target),
         "backup": str(backup_path),
     }
+
+
+def _t_propose_skill_edit(slug: str, new_content: str, summary: str = "") -> dict:
+    """SKILL.md 수정 '제안'. 디스크에 아무것도 쓰지 않는다 (mutating 아님). 적용은 사람이 한다."""
+    from scripts.chat import proposals
+    try:
+        return proposals.create(str(slug), new_content, str(summary or ""),
+                                mirror_dir=MIRROR_SKILLS_DIR)
+    except proposals.ProposalError as e:
+        return {"ok": False, "error": str(e)}
 
 
 def _t_merge_skills(slug_a: str, slug_b: str) -> dict:
@@ -506,12 +522,33 @@ def _register_all() -> None:
         },
         handler=_t_edit_skill_md,
         mutating=True,
+        hidden=True,   # 모델에게 숨김 — 수정은 propose_skill_edit → 사람이 [적용]
+    ))
+    register(ToolSpec(
+        name="propose_skill_edit",
+        description=(
+            "SKILL.md 본문 수정을 '제안'합니다. 디스크에는 아무것도 쓰지 않아요. "
+            "결과로 unified diff 가 돌아오고, 사람이 화면에서 보고 [적용] 해야 실제로 반영됩니다. "
+            "SKILL.md 를 고칠 때는 반드시 이 도구를 쓰세요 (직접 쓰기 도구는 없습니다). "
+            "new_content 는 SKILL.md 전체 본문, summary 는 바꾼 이유 한 줄."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "slug": {"type": "string"},
+                "new_content": {"type": "string", "description": "SKILL.md 전체 본문"},
+                "summary": {"type": "string", "description": "바꾼 이유 한 줄"},
+            },
+            "required": ["slug", "new_content"],
+        },
+        handler=_t_propose_skill_edit,
+        mutating=False,
     ))
     register(ToolSpec(
         name="merge_skills",
         description=(
             "slug_b 를 slug_a 로 합치고 slug_b 는 _archived 폴더로 이동합니다. "
-            "출처 URL 만 mechanical 하게 추가. 본문 재작성이 필요하면 edit_skill_md 추가 호출."
+            "출처 URL 만 mechanical 하게 추가. 본문 재작성이 필요하면 propose_skill_edit 로 제안."
         ),
         input_schema={
             "type": "object",

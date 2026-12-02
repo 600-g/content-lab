@@ -593,7 +593,7 @@ def healthz():
     return jsonify({
         "ok": True,
         "service": "aiskillbox",
-        "version": "6.0",
+        "version": "6.1",
         "library": _library_health(),
         "last_failure": _last_failure(),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),

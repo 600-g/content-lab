@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import collections
 import functools
 import json
 import logging
@@ -191,15 +192,32 @@ def load_vectors(path: Path | str | None = None) -> dict[str, list[float]]:
         return vectors
 
 
-@functools.lru_cache(maxsize=128)
+_EMBED_FAIL_RETRY_SEC = 300          # 실패(None)는 5분 뒤 다시 시도 — 성공은 계속 캐시 (재기동 전까지 의미검색이 영영 꺼지던 문제)
+_EMBED_CACHE: "collections.OrderedDict[str, tuple[Optional[tuple[float, ...]], float]]" = collections.OrderedDict()
+_EMBED_CACHE_MAX = 128
+_EMBED_LOCK = threading.Lock()
+
+
 def _embed_query_cached(query: str) -> Optional[tuple[float, ...]]:
+    now = time.monotonic()
+    with _EMBED_LOCK:
+        hit = _EMBED_CACHE.get(query)
+        if hit is not None and (hit[0] is not None or now - hit[1] < _EMBED_FAIL_RETRY_SEC):
+            _EMBED_CACHE.move_to_end(query)
+            return hit[0]
     try:
         from scripts.analyzer import embedder  # 지연 import — requests 의존
         vec = embedder.embed(query)
-        return tuple(vec) if vec else None
+        res: Optional[tuple[float, ...]] = tuple(vec) if vec else None
     except Exception as e:  # noqa: BLE001
-        logger.warning("질의 임베딩 실패 — 키워드만: %s", e)
-        return None
+        logger.warning("질의 임베딩 실패 — 키워드만(5분 뒤 재시도): %s", e)
+        res = None
+    with _EMBED_LOCK:
+        _EMBED_CACHE[query] = (res, now)
+        _EMBED_CACHE.move_to_end(query)
+        while len(_EMBED_CACHE) > _EMBED_CACHE_MAX:
+            _EMBED_CACHE.popitem(last=False)
+    return res
 
 
 def default_embed(query: str) -> Optional[list[float]]:
@@ -208,14 +226,18 @@ def default_embed(query: str) -> Optional[list[float]]:
 
 
 def _cosine(a: Iterable[float], b: Iterable[float]) -> float:
-    dot = na = nb = 0.0
-    for x, y in zip(a, b):
-        dot += x * y
-        na += x * x
-        nb += y * y
+    # 순수 파이썬 루프(3072차원 × 155건 ≈ 20ms/요청)를 C 구현 sumprod 로 바꿨다 (측정: 20ms → ~1ms).
+    # 3.12+ 의 math.sumprod 사용 — 부동소수 누적 순서만 다르고 결과 차이는 1e-12 이하.
+    av = a if isinstance(a, list) else list(a)
+    bv = b if isinstance(b, list) else list(b)
+    n = min(len(av), len(bv))
+    if n != len(av) or n != len(bv):
+        av, bv = av[:n], bv[:n]
+    na = math.sumprod(av, av)
+    nb = math.sumprod(bv, bv)
     if na <= 0 or nb <= 0:
         return 0.0
-    return dot / math.sqrt(na * nb)
+    return math.sumprod(av, bv) / math.sqrt(na * nb)
 
 
 _DIM_WARNED: set[tuple[int, int]] = set()

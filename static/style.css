@@ -401,6 +401,38 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .chat-form-row button.btn-primary { width: auto; }
 .chat-session-tag { font-size: 12px; color: var(--ok-ink); margin-left: auto; }
 
+/* ── 대상 칩 · 단계 줄 · 복사 · 접기 ── */
+.chat-target { display: flex; align-items: center; gap: 8px; margin: 0 var(--s-3); padding: 6px 10px; border-radius: var(--r-s); background: var(--mute-bg); font-size: 12px; color: var(--ink-2); }
+.chat-target[hidden] { display: none !important; }
+.chat-target-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.chat-target-clear { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; }
+.chat-steps { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 4px; }
+.chat-step { color: var(--ink-3); }
+.chat-step[data-state="active"] { color: var(--accent); font-weight: 700; }
+.chat-step[data-state="done"] { color: var(--ok-ink); }
+.chat-step + .chat-step::before { content: "›"; margin-right: 6px; color: var(--ink-3); }
+.chat-elapsed { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chat-msg-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+.chat-copy, .chat-tool-more { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.chat-tool-list li[hidden] { display: none !important; }
+.chat-diff { margin-top: 8px; border-radius: var(--r-s); background: var(--surface); box-shadow: var(--shadow-btn); padding: 10px; display: grid; gap: 6px; font-size: 12.5px; }
+.chat-diff-head { display: flex; align-items: center; gap: 8px; }
+.chat-diff-title { font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.chat-diff-count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chat-diff-toggle { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
+.chat-diff-summary { color: var(--ink-2); }
+.chat-diff-body { max-height: 260px; overflow: auto; border-radius: 8px; background: var(--mute-bg); padding: 6px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.5; }
+.chat-diff-body[hidden] { display: none !important; }
+.chat-diff-body .dl { white-space: pre-wrap; word-break: break-word; padding: 0 8px; color: var(--ink-2); }
+.chat-diff-body .dl.add { background: var(--ok-bg); color: var(--ok-ink); }
+.chat-diff-body .dl.del { background: var(--crit-bg); color: var(--crit-ink); }
+.chat-diff-body .dl.hunk { color: var(--ink-3); }
+.chat-diff-actions { display: flex; gap: 6px; }
+.chat-diff-actions button { min-height: 30px; padding: 4px 12px; font-size: 13px; width: auto; }
+.chat-diff-result { color: var(--ink-2); }
+.chat-diff-link { color: var(--accent); font-weight: 600; }
+.chat-form { padding-bottom: calc(var(--s-3) + var(--safe-bottom, 0px)); }   /* 홈 인디케이터 위로 입력줄 */
+
 /* ── 잡 · 토스트 · 당겨서 새로고침 ───────────────────────── */
 #ptr-indicator {
   position: fixed; top: calc(8px + var(--safe-top)); left: 50%; z-index: 80;
@@ -466,7 +498,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
   #chat-fab.is-close { display: none; }
   .chat-panel {
     top: auto; left: 0; right: 0; bottom: var(--kb, 0px); width: 100%;
-    max-height: 82vh; height: 78vh;
+    max-height: calc(100vh - 24px); height: min(78vh, calc(100vh - var(--kb, 0px) - 12px));
     border-radius: var(--r-l) var(--r-l) 0 0;
     transform: translateY(100%); transition: transform 0.28s ease;
   }

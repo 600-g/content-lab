@@ -61,6 +61,8 @@ def _system_prompt() -> str:
         "- 'OO 관련 스킬 있어?' '이런 거 어떻게 해?' 같이 스킬을 찾는 질문이면 search_library 를 먼저 호출해 "
         "상위 후보(슬러그·제목·한 줄 설명)를 보여주고, 본문이 필요하면 read_skill_md 로 꺼내 요약한다. "
         "게시글 링크는 /skill/<슬러그>, 전체 목록은 /catalog.\n"
+        "- SKILL.md 본문 수정은 반드시 propose_skill_edit 로 '제안'만 한다 — diff 가 화면에 뜨고 사람이 [적용] 해야 반영된다. "
+        "직접 쓰는 도구는 모델에게 없다. 제안 후에는 '제안했어요, 화면의 [적용]을 눌러주세요' 로 짧게 안내.\n"
         "- 채팅의 핵심 목적: 사용자가 직접 클로드 코드를 열지 않고도 폰에서 운영을 끝낼 수 있게 돕는다."
     )
 
@@ -211,7 +213,7 @@ def _to_gemini_schema(schema: dict) -> dict:
 
 def _gemini_tools() -> list[dict]:
     decls = []
-    for s in tools.REGISTRY.values():
+    for s in tools.model_specs():
         d: dict = {"name": s.name, "description": s.description}
         props = (s.input_schema or {}).get("properties") or {}
         if props:
@@ -356,7 +358,7 @@ _CLI_SCHEMA = {
 
 def _cli_tool_catalog() -> str:
     lines = []
-    for s in tools.REGISTRY.values():
+    for s in tools.model_specs():
         props = (s.input_schema or {}).get("properties") or {}
         args = ", ".join(f"{k}:{(v or {}).get('type', 'any')}" for k, v in props.items()) or "인자 없음"
         gate = " [PIN 필요]" if s.mutating else ""
@@ -404,7 +406,8 @@ CLI_SESSIONS: dict[str, dict] = {}
 CLI_SESSION_TTL = 6 * 3600
 CLI_SESSION_MAX = 50
 _CLI_SESSION_LOCK = __import__("threading").Lock()
-_CONV_ID_RE = __import__("re").compile(r"^[A-Za-z0-9_-]{1,64}$")
+# skill:<slug> 대화 키(target.conv_key)를 허용 — 경로 문자(/ \)는 여전히 거부.
+_CONV_ID_RE = __import__("re").compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 
 
 def _conv_sid(conv_id: Optional[str]) -> Optional[str]:
@@ -732,7 +735,7 @@ def _ollama_tools() -> list[dict]:
             "description": s.description,
             "parameters": s.input_schema,
         }}
-        for s in tools.REGISTRY.values()
+        for s in tools.model_specs()
     ]
 
 
@@ -819,16 +822,31 @@ def _loop_ollama(user_text: str, system: str, *, session_token: Optional[str],
 
 
 # ── 공통 ─────────────────────────────────────────────────
+def _log_args(args: dict) -> dict:
+    """tool_log/SSE 에 실리는 인자 — 본문(new_content)은 길이만 남긴다 (최대 200k자가 흘러가는 걸 막음)."""
+    return {k: (f"<{len(v)}자>" if k == "new_content" and isinstance(v, str) else v)
+            for k, v in (args or {}).items()}
+
+
 def _dispatch_logged(name: str, args: dict, session_token: Optional[str],
                      tool_log: list[dict]) -> dict:
-    result = tools.dispatch(name, args, session_token=session_token)
-    tool_log.append({
+    spec = tools.REGISTRY.get(name)
+    if spec and spec.hidden:
+        # 모델 경로 차단 — 코드 경로(_t_edit_skill_md)는 살아 있지만 채팅으로 직접 쓰게 두지 않는다.
+        result = {"ok": False, "error": f"{name} 은 채팅에서 쓸 수 없어요 — SKILL.md 수정은 propose_skill_edit 로 제안하세요"}
+    else:
+        result = tools.dispatch(name, args, session_token=session_token)
+    entry = {
         "name": name,
-        "args": args,
+        "args": _log_args(args),
         "ok": bool(result.get("ok")),
         "summary": _short_summary(result),
-    })
-    spec = tools.REGISTRY.get(name)
+    }
+    if result.get("proposal_id"):
+        # 제안 카드는 done.tool_calls 의 proposal_id 로 GET 해서 그린다 — 모든 프로바이더 공통 경로.
+        entry.update(proposal_id=result["proposal_id"],
+                     added=result.get("added", 0), removed=result.get("removed", 0))
+    tool_log.append(entry)
     if spec and spec.mutating:
         history.log_audit(name, args, result)
     return result
@@ -851,7 +869,8 @@ def _short_summary(result: dict) -> str:
 
 
 def chat_turn(user_text: str, *, session_token: Optional[str],
-              conv_id: Optional[str] = None, on_event=None) -> dict:
+              conv_id: Optional[str] = None, on_event=None,
+              model_text: Optional[str] = None) -> dict:
     """1 사용자 메시지 → tool loop → 최종 응답 dict.
 
     conv_id  : 대화 스레드 id — claude_cli 가 `--resume` 으로 맥락을 이어간다.
@@ -879,7 +898,8 @@ def chat_turn(user_text: str, *, session_token: Optional[str],
             kw = {"session_token": session_token, "tool_log": tool_log}
             if prov == "claude_cli":
                 kw.update({"conv_id": conv_id, "on_event": on_event})
-            result = loops[prov](user_text, system, **kw)
+            # model_text: 대상 스킬 첫 턴처럼 모델에만 보낼 확장 본문 (기록·길이 검사는 user_text 기준)
+            result = loops[prov](model_text or user_text, system, **kw)
             result["provider"] = prov
             # 폴백 투명화 — Claude 실패 후 로컬 모델이 답한 경우 품질 저하 사유를 명시.
             if prov == "ollama" and claude_failed and result.get("reply"):
