@@ -33,6 +33,7 @@ MIN_INSTALLS = 50_000
 STALE_DAYS = 180
 BATCH_SIZE = 4
 BODY_CHARS = 1200
+INNER_SCAN = 5         # 모음 저장소에서 안전 점검할 스킬 수
 MIN_BODY = 600         # 머리말을 뺀 본문이 이보다 짧으면 다른 파일을 부르기만 하는 껍데기로 본다
 
 SKILLS_SH = "https://www.skills.sh/"
@@ -237,7 +238,10 @@ def read_source(it: dict, get: Getter, tree: Callable[[str], Optional[list[str]]
     if not it["skill"] and it["text"] and not it["url"].endswith("SKILL.md") and not text_is_skill(it["text"]) \
             and not it["key"].startswith("market:"):
         files = tree(it["repo"])     # SKILL.md 가 0개면 스킬이 아니라 앱·글 목록이다. None 은 못 물어본 것
-        it["bundle"] = -1 if files is None else sum(p.endswith("SKILL.md") for p in files)
+        inner = [p for p in files or [] if p.split("/")[-1] == "SKILL.md"]
+        it["bundle"] = -1 if files is None else len(inner)
+        # README 에는 없고 안쪽 스킬에만 있는 위험 명령·자동 실행도 보이게 앞의 몇 개를 같이 점검한다
+        it["inner"] = [t for t in (get(raw + quote(p)) for p in inner[:INNER_SCAN]) if t]
     m = re.search(r"^description:\s*(.+)$", it["text"][:3000], re.M)
     if m and not it["desc"] and m.group(1).strip() not in (">", "|", ">-", "|-"):
         it["desc"] = m.group(1).strip(" \"'")[:300]
@@ -346,11 +350,9 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
             trees[repo] = None
             if api_left > 0:
                 api_left -= 1
-                try:
-                    rows = json.loads(get(f"https://api.github.com/repos/{repo}/git/trees/HEAD?recursive=1") or "{}").get("tree")
-                    trees[repo] = None if rows is None else [str(r["path"]) for r in rows if r.get("type") == "blob"]
-                except (ValueError, AttributeError, KeyError, TypeError):
-                    pass
+                raw = get(f"https://api.github.com/repos/{repo}/git/trees/HEAD?recursive=1")
+                if raw is not None:  # 큰 저장소는 읽기 상한에서 잘려 JSON 으로 못 읽는다 — 경로만 뽑으면 잘려도 된다
+                    trees[repo] = re.findall(r'"path":\s*"([^"\\]+)"', raw)
         return trees[repo]
 
     items = gather(state, get, today, report)
@@ -381,7 +383,10 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
             it.update(read_detail(get(f"{SKILLS_SH}{it['repo']}/{it['skill']}")))
         read_source(it, get, tree)
         time.sleep(gap)
-        block, it["caution"] = scan(it["text"])
+        block, it["caution"] = [], []
+        for text in [it["text"], *it.get("inner", [])]:
+            b, c = scan(text)
+            block, it["caution"] = list(dict.fromkeys(block + b)), list(dict.fromkeys(it["caution"] + c))
         failed = [f"{who} 보안 점검 실패" for who, r in it.get("audits", {}).items() if r == "Fail"]
         if not it["text"]:
             seen[it["key"]] = today.isoformat()      # 원문을 못 찾은 것은 평가하지 않는다
