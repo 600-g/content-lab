@@ -36,6 +36,7 @@ import requests
 
 from scripts.library.index import get_index
 from scripts.library.search import search
+from scripts.library.watch_skills import fix_bytes
 from scripts.skill_builder.installer import normalize_url
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ COLLECT_DIR = PROJECT_ROOT / "logs" / "watch_collected"   # 후보로 뽑힌 스
 
 MAX_PAGES = 100        # 한 번에 보는 글 상한
 MAX_PICKS = 5          # 알리는 후보 상한
+UNREAD_MAX = 7         # 글을 열지 못하고 주소만 본 것은 이 점수를 넘지 못한다
 MIN_SCORE = 7          # 0~10. 이 점수 미만은 후보로 올리지 않는다
 BATCH_SIZE = 8
 FETCH_GAP = 0.5        # 같은 사이트에 몰아치지 않게
@@ -171,11 +173,11 @@ def judge(items: list[dict], call: Callable[[str], Optional[str]], similar: Call
         for n, (it, sm) in enumerate(zip(batch, sims), 1):
             r = got.get(n) or {}
             try:
-                score = max(0, min(10, int(r["score"])))
+                score = max(0, min(10 if it.get("read", True) else UNREAD_MAX, int(r["score"])))
             except (KeyError, TypeError, ValueError):
                 score = None
             dup = str(r.get("dup") or "").strip()
-            out.append({**it, "score": score, "reason": _clean(str(r.get("reason") or ""))[:160],
+            out.append({**it, "score": score, "reason": _clean(fix_bytes(str(r.get("reason") or "")))[:160],
                         "dup": dup if dup in {s["slug"] for s in sm} else ""})
     return out
 
@@ -385,9 +387,12 @@ def render_page(report: Optional[dict], history: Optional[list[dict]] = None) ->
         past = "".join(f"<li>{link(p)}<small>{e(p.get('date'))}</small>{button(p)}</li>"
                        for p in {p["url"]: p for p in safe(history)}.values() if p["url"] not in now)
         blocked = "".join(f"<li>{e(b['title'])} ({e(b['repo'])})<small>{e(', '.join(b['why']))}</small></li>" for b in sk.get("blocked") or [])
+        same = "".join(f"<li>{link({**j, 'title': j.get('title') or j.get('key')})}<small>{e(j['dup'])}와 겹친다고 봤어요</small>{button(j)}</li>"
+                       for j in safe((sk.get("judged") or []) + (report.get("judged") or [])) if j.get("dup") and (j["score"] or 0) >= MIN_SCORE)
         rows = (f"<h2>평가 높은 스킬</h2><ul>{cards or '<li>이번 주에는 추천할 것이 없어요.</li>'}</ul>"
                 f"<h2>새 글</h2><ul>{posts or '<li>이번 주에는 추천할 것이 없어요.</li>'}</ul>"
                 + (f"<details><summary>지난 후보</summary><ul>{past}</ul></details>" if past else "")
+                + (f"<details><summary>이미 있는 스킬과 겹쳐서 뺀 것</summary><ul>{same}</ul></details>" if same else "")
                 + (f"<details><summary>위험해서 뺀 것</summary><ul>{blocked}</ul></details>" if blocked else "")
                 + f"<details><summary>이번 확인 기록</summary><p>{e(summarize(report))}</p></details>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">

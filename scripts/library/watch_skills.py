@@ -33,6 +33,7 @@ MIN_INSTALLS = 50_000
 STALE_DAYS = 180
 BATCH_SIZE = 4
 BODY_CHARS = 1200
+MIN_BODY = 600         # 머리말을 뺀 본문이 이보다 짧으면 다른 파일을 부르기만 하는 껍데기로 본다
 
 SKILLS_SH = "https://www.skills.sh/"
 TOPICS = ("claude-skills", "agent-skills", "claude-code-skills")
@@ -72,6 +73,8 @@ CAUTION = (
     (r"\bsudo\s+\w", "맥 관리자 권한 요구"),
     (r"dangerously-skip-permissions|bypassPermissions", "승인 없이 실행하는 방식"),
     (r"\brm\s+-rf?\s+[~/]", "폴더를 통째로 지우는 명령"),
+    (r"\A---\n(?:(?!---).*\n)*hooks:", "작업 중 스크립트를 자동 실행"),
+    (r"discovery stub", "따로 설치해야 실제 내용이 나옴"),
 )
 
 Getter = Callable[[str], Optional[str]]
@@ -203,7 +206,7 @@ def read_detail(page: Optional[str]) -> dict:
     return out
 
 
-def read_source(it: dict, get: Getter, tree: Callable[[str], list[str]]) -> None:
+def read_source(it: dict, get: Getter, tree: Callable[[str], Optional[list[str]]]) -> None:
     """원문(SKILL.md, 없으면 README)과 여는 주소를 채운다. tree 는 흔한 자리에 없을 때만 부른다."""
     raw = f"https://raw.githubusercontent.com/{it['repo']}/HEAD/"
     if it["skill"]:
@@ -217,7 +220,7 @@ def read_source(it: dict, get: Getter, tree: Callable[[str], list[str]]) -> None
     def candidates():
         yield from paths
         if it["skill"]:              # 폴더 이름이 스킬 이름과 다르거나(앞머리가 빠짐) 더 깊은 곳에 있는 저장소
-            tail = [p for p in tree(it["repo"]) if p.endswith("/SKILL.md") and p not in paths]
+            tail = [p for p in tree(it["repo"]) or [] if p.endswith("/SKILL.md") and p not in paths]
             yield from [p for p in tail if p.split("/")[-2] == it["skill"]][:1] or \
                 [p for p in tail if it["skill"].endswith("-" + p.split("/")[-2])][:2]
 
@@ -231,9 +234,21 @@ def read_source(it: dict, get: Getter, tree: Callable[[str], list[str]]) -> None
             # 저장소 하나가 통째로 스킬이면 저장소 주소, 여럿 중 하나면 그 파일 주소
             it["url"] = f"https://github.com/{it['repo']}" + (f"/blob/HEAD/{p}" if "/" in p else "")
             break
+    if not it["skill"] and it["text"] and not it["url"].endswith("SKILL.md") and not text_is_skill(it["text"]) \
+            and not it["key"].startswith("market:"):
+        files = tree(it["repo"])     # SKILL.md 가 0개면 스킬이 아니라 앱·글 목록이다. None 은 못 물어본 것
+        it["bundle"] = -1 if files is None else sum(p.endswith("SKILL.md") for p in files)
     m = re.search(r"^description:\s*(.+)$", it["text"][:3000], re.M)
     if m and not it["desc"] and m.group(1).strip() not in (">", "|", ">-", "|-"):
         it["desc"] = m.group(1).strip(" \"'")[:300]
+
+
+def text_is_skill(text: str) -> bool:
+    return bool(re.match(r"\s*---\n(?:(?!---).*\n)*name:", text))
+
+
+def is_hollow(text: str) -> bool:
+    return len(re.sub(r"\A\s*---\n.*?\n---\s*", "", text, count=1, flags=re.S).strip()) < MIN_BODY
 
 
 def reputation(it: dict) -> int:
@@ -255,9 +270,15 @@ def safety(it: dict) -> int:
 
 # ── 평가 ─────────────────────────────────────────────────
 
+def fix_bytes(s: str) -> str:
+    """로컬 모델이 글자 대신 <0xEB><0xA9> 처럼 적은 조각을 되돌린다. 되돌릴 수 없으면 지운다."""
+    return re.sub(r"(?:<0x[0-9A-Fa-f]{2}>)+",
+                  lambda m: bytes.fromhex("".join(re.findall(r"<0x(..)>", m.group(0)))).decode("utf-8", errors="ignore"), s)
+
+
 def judge(items: list[dict], call: Callable[[str], Optional[str]], similar: Callable[[str], list[dict]]) -> None:
     """score·reason·role·use·cost·dup 을 채운다. 답이 없으면 score=None."""
-    one = lambda s, n: re.sub(r"\s+", " ", str(s or "")).strip()[:n]  # noqa: E731
+    one = lambda s, n: re.sub(r"\s+", " ", fix_bytes(str(s or ""))).strip()[:n]  # noqa: E731
     for i in range(0, len(items), BATCH_SIZE):
         batch = items[i:i + BATCH_SIZE]
         sims = [similar(f"{it['title'].replace('-', ' ')} {it['desc']}") for it in batch]
@@ -317,17 +338,17 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
             return any(base in line and f"/{it['skill'].lower()}" in line for line in known_text.splitlines())
         return not it["key"].startswith("market:") and bool(re.search(re.escape(base) + r"(?:[/#?\n])", known_text))
 
-    trees: dict[str, list[str]] = {}
+    trees: dict[str, Optional[list[str]]] = {}
 
-    def tree(repo: str) -> list[str]:
+    def tree(repo: str) -> Optional[list[str]]:
         nonlocal api_left
         if repo not in trees:
-            trees[repo] = []
+            trees[repo] = None
             if api_left > 0:
                 api_left -= 1
                 try:
-                    rows = json.loads(get(f"https://api.github.com/repos/{repo}/git/trees/HEAD?recursive=1") or "{}").get("tree", [])
-                    trees[repo] = [str(r["path"]) for r in rows if r.get("type") == "blob"]
+                    rows = json.loads(get(f"https://api.github.com/repos/{repo}/git/trees/HEAD?recursive=1") or "{}").get("tree")
+                    trees[repo] = None if rows is None else [str(r["path"]) for r in rows if r.get("type") == "blob"]
                 except (ValueError, AttributeError, KeyError, TypeError):
                     pass
         return trees[repo]
@@ -354,7 +375,7 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
     order = _order(todo)
     look = order[:limit]
     report["left"] += len(todo) - len(look)
-    ready = []
+    ready, postponed = [], 0
     for it in look:
         if it["source"] == "skills.sh":
             it.update(read_detail(get(f"{SKILLS_SH}{it['repo']}/{it['skill']}")))
@@ -368,6 +389,11 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
         elif block or failed:
             seen[it["key"]] = today.isoformat()
             report["blocked"].append({"title": it["title"], "repo": it["repo"], "why": block + failed})
+        elif it.get("bundle") == -1:
+            postponed += 1           # 한도가 차서 확인 못 함 — 적지 않고 다음 주에 다시 본다
+        elif it.get("bundle") == 0 or (it["skill"] and is_hollow(it["text"])):
+            seen[it["key"]] = today.isoformat()
+            report["not_skill"] = report.get("not_skill", 0) + 1
         else:
             ready.append(it)
     judge(ready, call, similar)
@@ -376,13 +402,14 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
             report["unjudged"] += 1  # 적지 않아 다음 주에 다시 본다
         else:
             seen[it["key"]] = today.isoformat()
-    report["looked"] = len(look) - report["unjudged"]
+    report["left"] += postponed
+    report["looked"] = len(look) - report["unjudged"] - postponed
     good = sorted((it for it in ready if (it["score"] or 0) >= MIN_SCORE and not it["dup"]), key=lambda x: -x["total"])
-    keep = ("key", "repo", "title", "url", "desc", "source", "stars", "installs", "official", "audits", "caution", "license",
+    keep = ("key", "repo", "title", "url", "desc", "source", "stars", "installs", "official", "audits", "caution", "license", "bundle",
             "score", "total", "reason", "role", "use", "cost")
     report["good"] = len(good)
     report["picks"] = [{k: it.get(k) for k in keep} | {"text": it["text"][:60_000]} for it in good[:MAX_PICKS]]
-    report["judged"] = [{k: it.get(k) for k in ("key", "source", "score", "total", "role", "reason", "dup")} for it in ready]
+    report["judged"] = [{k: it.get(k) for k in ("key", "url", "source", "score", "total", "role", "reason", "dup")} for it in ready]
     return report
 
 
@@ -400,6 +427,8 @@ def badge(p: dict) -> str:
         parts.append(f"보안 점검 {ok}/{len(audits)} 통과")
     else:
         parts.append("보안 점검 기록 없음")
+    if p.get("bundle"):
+        parts.append(f"스킬 {p['bundle']}개 모음")
     if p.get("license") == "없음":
         parts.append("사용 허가 표시 없음")
     parts.append({"무료": "무료", "유료": "유료 필요"}.get(p.get("cost") or "", "비용 모름"))
