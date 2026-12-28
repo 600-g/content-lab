@@ -682,6 +682,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", default=str(PROJECT_ROOT / "logs" / f"curate_{_dt.date.today():%Y%m%d}.jsonl"))
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--no-category-pass", action="store_true", help="--apply 끝의 최근 등록분 카테고리 재점검을 건너뜀")
+    ap.add_argument("--no-watch", action="store_true", help="--apply 끝의 새 자료 확인을 건너뜀")
     ap.add_argument("--restore", metavar="SLUG", help="보관함에서 라이브러리로 되살리기")
     ap.add_argument("--backfill-created", action="store_true", help="created: 없는 스킬에 git 최초 커밋일 기록")
     args = ap.parse_args(argv)
@@ -713,6 +714,7 @@ def main(argv: list[str] | None = None) -> int:
     if not due:
         print("판정할 스킬 없음 (전부 쿨다운 안)")
         _maybe_category_pass(args)
+        _maybe_watch(args)
         return 0
     day = _dt.date.today().isoformat()
     backup_dir = PROJECT_ROOT / "logs" / f"backup_curate_{day.replace('-', '')}" if args.apply else None
@@ -735,6 +737,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_push:
         notify(report)
     _maybe_category_pass(args)
+    _maybe_watch(args)
     return 0
 
 
@@ -764,6 +767,17 @@ def _maybe_category_pass(args) -> None:
         print(f"카테고리 점검 {len(rows)}건 · 이동 {len(moved)}건")
     except Exception as e:  # noqa: BLE001 — 큐레이션 결과는 이미 저장됐다, 여기 실패로 잡을 죽이지 않는다
         logger.error("카테고리 점검 실패: %s", e)
+
+
+def _maybe_watch(args) -> None:
+    """새 자료 알림 (2026-12-28, 사용자 승인) — 매주 전체 실행 끝에 이어서. 무료 로컬 모델만, 등록은 하지 않는다."""
+    if not args.apply or args.only or args.no_watch:
+        return
+    try:
+        from scripts.library import watch
+        print("새 자료: " + watch.summarize(watch.run_and_save()))
+    except Exception as e:  # noqa: BLE001 — 큐레이션 결과는 이미 저장됐다, 여기 실패로 잡을 죽이지 않는다
+        logger.error("새 자료 확인 실패: %s", e)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@
   GET /api/library/stats
   GET /api/library/archive           (v5.6 큐레이션이 보관한 스킬 메타 — skills_archive/)
   GET /catalog, /catalog.html        (인덱스 버전 키 캐시 + ETag)
+  GET /watch                         (새 스킬 후보 — 관리자만, scripts.library.watch)
   GET /archive                       (보관함 게시판 — 같은 템플릿, 검색만 로컬)
 """
 from __future__ import annotations
@@ -159,6 +160,14 @@ def register_library_routes(
         html_text = lib_catalog.render_catalog(idx, archive_mode=True)
         resp = Response(html_text, mimetype="text/html")
         resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/watch")
+    def watch_page():
+        """새 자료 알림의 후보. auth_routes 의 허용 목록에 넣지 않았으므로 관리자만 열린다."""
+        from scripts.library import watch as lib_watch
+        resp = Response(lib_watch.render_page(lib_watch.load_latest(), lib_watch.load_history()), mimetype="text/html")
+        resp.headers["Cache-Control"] = "no-store"
         return resp
 
     @app.get("/catalog")
