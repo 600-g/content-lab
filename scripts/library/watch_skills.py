@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 MAX_LOOK = 50          # 한 번에 읽고 평가하는 스킬 수 (watch.MAX_PAGES 100건 안에서 나눠 쓴다)
 MAX_PICKS = 5
+FINALISTS = 12         # 한 번 더 채점해 평균을 내는 수 — 로컬 모델 점수가 돌릴 때마다 흔들린다
+MAX_QUEUE = 60         # 추천 자리에 못 든 좋은 스킬을 다음 주로 넘기는 수
 MIN_SCORE = 7
 PER_REPO = 2           # 한 저장소가 한 주 후보를 다 차지하지 않게
 API_BUDGET = 40        # GitHub 비로그인 한도는 한 시간 60번
@@ -231,7 +233,7 @@ def read_source(it: dict, get: Getter, tree: Callable[[str], Optional[list[str]]
         if text and it["skill"] and not same_dir and not re.search(rf"^name:\s*[\"']?{re.escape(it['skill'])}\b", text, re.M):
             continue                 # 폴더 이름이 다르면 파일 안의 이름이 같을 때만 그 스킬이다
         if text:
-            it["text"] = text
+            it["text"], it["raw"] = text, raw + quote(p)
             # 저장소 하나가 통째로 스킬이면 저장소 주소, 여럿 중 하나면 그 파일 주소
             it["url"] = f"https://github.com/{it['repo']}" + (f"/blob/HEAD/{p}" if "/" in p else "")
             break
@@ -268,7 +270,7 @@ def reputation(it: dict) -> int:
 
 def safety(it: dict) -> int:
     """0~15. 보안 점검을 모두 통과 15, 경고가 있으면 8, 점검 기록 없음 8(모름). 주의 항목마다 -4."""
-    res = list(it.get("audits", {}).values())
+    res = list((it.get("audits") or {}).values())
     base = 15 if res and all(r == "Pass" for r in res) else 8
     return max(0, base - 4 * len(it.get("caution", [])))
 
@@ -279,6 +281,10 @@ def fix_bytes(s: str) -> str:
     """로컬 모델이 글자 대신 <0xEB><0xA9> 처럼 적은 조각을 되돌린다. 되돌릴 수 없으면 지운다."""
     return re.sub(r"(?:<0x[0-9A-Fa-f]{2}>)+",
                   lambda m: bytes.fromhex("".join(re.findall(r"<0x(..)>", m.group(0)))).decode("utf-8", errors="ignore"), s)
+
+
+def total(it: dict) -> int:
+    return round((it["score"] or 0) * 6) + reputation(it) + safety(it)
 
 
 def judge(items: list[dict], call: Callable[[str], Optional[str]], similar: Callable[[str], list[dict]]) -> None:
@@ -310,7 +316,35 @@ def judge(items: list[dict], call: Callable[[str], Optional[str]], similar: Call
             it["role"] = r.get("role") if r.get("role") in ROLES else "공통"
             it["cost"] = r.get("cost") if r.get("cost") in ("무료", "유료") else "모름"
             it["dup"] = r.get("dup") if r.get("dup") in {s["slug"] for s in sm} else ""
-            it["total"] = (it["score"] or 0) * 6 + reputation(it) + safety(it)
+            it["total"] = total(it)
+
+
+def finals(pool: list[dict], get: Getter, call, similar) -> tuple[list[dict], list[dict]]:
+    """(추천, 다음 주로 넘길 것). 윗자리 FINALISTS 개는 원문을 다시 점검하고 한 번 더 채점해 평균 점수로 줄 세운다."""
+    pool = sorted(pool, key=lambda x: -x["total"])
+    top, rest = [], pool[FINALISTS:]
+    for it in pool[:FINALISTS]:
+        if not it.get("text"):       # 지난주에서 넘어온 것 — 그 사이 원문이 바뀌거나 없어졌을 수 있다
+            it["text"] = get(it["raw"]) or ""
+            if not it["text"]:       # 잠깐 못 읽은 것일 수 있어 세 번까지는 남겨 둔다
+                it["miss"] = (it.get("miss") or 0) + 1
+                rest += [it] if it["miss"] < 3 else []
+                continue
+            block, caution = scan(it["text"])
+            if block:
+                continue
+            it["caution"] = list(dict.fromkeys(it["caution"] + caution))
+        top.append(it)
+    again = [dict(it) for it in top]
+    judge(again, call, similar)
+    for it, r in zip(top, again):
+        if r["score"] is not None:
+            it["scores"] = (it["scores"] + [r["score"]])[-4:]
+            it["score"] = round(sum(it["scores"]) / len(it["scores"]), 1)
+            it["total"] = total(it)
+    ranked = sorted((it for it in top if it["score"] >= MIN_SCORE), key=lambda x: -x["total"])
+    later = sorted(ranked[MAX_PICKS:] + rest, key=lambda x: -x["total"])[:MAX_QUEUE]
+    return ranked[:MAX_PICKS], later
 
 
 def _order(items: list[dict]) -> list[dict]:
@@ -412,11 +446,15 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
             seen[it["key"]] = today.isoformat()
     report["left"] += postponed
     report["looked"] = len(look) - report["unjudged"] - postponed
-    good = sorted((it for it in ready if (it["score"] or 0) >= MIN_SCORE and not it["dup"]), key=lambda x: -x["total"])
+    good = [{**it, "scores": [it["score"]]} for it in ready if (it["score"] or 0) >= MIN_SCORE and not it["dup"]]
+    waiting = [q for q in state.get("queue", []) if not is_known(q) and q["key"] not in {g["key"] for g in good}]
+    picks, later = finals(waiting + good, get, call, similar)
     keep = ("key", "repo", "title", "url", "desc", "source", "stars", "installs", "official", "audits", "caution", "license", "bundle",
-            "score", "total", "reason", "role", "use", "cost")
+            "score", "scores", "total", "reason", "role", "use", "cost", "skill", "raw", "miss")
     report["good"] = len(good)
-    report["picks"] = [{k: it.get(k) for k in keep} | {"text": it["text"][:60_000]} for it in good[:MAX_PICKS]]
+    report["picks"] = [{k: it.get(k) for k in keep} | {"text": it["text"][:60_000]} for it in picks]
+    state["queue"] = [{k: it.get(k) for k in keep} for it in later]
+    report["waiting"] = [{k: it.get(k) for k in ("title", "url", "total", "role")} for it in later]
     report["judged"] = [{k: it.get(k) for k in ("key", "url", "source", "score", "total", "role", "reason", "dup")} for it in ready]
     return report
 

@@ -389,8 +389,14 @@ def render_page(report: Optional[dict], history: Optional[list[dict]] = None) ->
         blocked = "".join(f"<li>{e(b['title'])} ({e(b['repo'])})<small>{e(', '.join(b['why']))}</small></li>" for b in sk.get("blocked") or [])
         same = "".join(f"<li>{link({**j, 'title': j.get('title') or j.get('key')})}<small>{e(j['dup'])}와 겹친다고 봤어요</small>{button(j)}</li>"
                        for j in safe((sk.get("judged") or []) + (report.get("judged") or [])) if j.get("dup") and (j["score"] or 0) >= MIN_SCORE)
+        shown = {p["url"] for p in report["picks"]}
+        later = "".join(f"<li>{link(p)} <b>{int(p['total'])}점</b><small>{e(p['role'])}에게 맞아요</small>{button(p)}</li>" for p in safe(sk.get("waiting")))
+        more = "".join(f"<li>{link(j)}<p>{e(j['reason'])}</p>{button(j)}</li>" for j in safe(report.get("judged"))
+                       if (j["score"] or 0) >= MIN_SCORE and not j["dup"] and j["url"] not in shown)
         rows = (f"<h2>평가 높은 스킬</h2><ul>{cards or '<li>이번 주에는 추천할 것이 없어요.</li>'}</ul>"
                 f"<h2>새 글</h2><ul>{posts or '<li>이번 주에는 추천할 것이 없어요.</li>'}</ul>"
+                + (f"<details><summary>다음 차례 스킬</summary><ul>{later}</ul></details>" if later else "")
+                + (f"<details><summary>그 밖에 볼 만한 글</summary><ul>{more}</ul></details>" if more else "")
                 + (f"<details><summary>지난 후보</summary><ul>{past}</ul></details>" if past else "")
                 + (f"<details><summary>이미 있는 스킬과 겹쳐서 뺀 것</summary><ul>{same}</ul></details>" if same else "")
                 + (f"<details><summary>위험해서 뺀 것</summary><ul>{blocked}</ul></details>" if blocked else "")
