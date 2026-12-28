@@ -238,7 +238,8 @@ def read_source(it: dict, get: Getter, tree: Callable[[str], Optional[list[str]]
     if not it["skill"] and it["text"] and not it["url"].endswith("SKILL.md") and not text_is_skill(it["text"]) \
             and not it["key"].startswith("market:"):
         files = tree(it["repo"])     # SKILL.md 가 0개면 스킬이 아니라 앱·글 목록이다. None 은 못 물어본 것
-        inner = [p for p in files or [] if p.split("/")[-1] == "SKILL.md"]
+        # .agents·.claude 같은 숨은 폴더와 시험 폴더의 스킬은 그 앱을 만드는 사람들이 쓰는 것이라 세지 않는다
+        inner = [p for p in files or [] if p.split("/")[-1] == "SKILL.md" and not re.search(r"(?:^|/)(?:\.|fixtures?/|tests?/)", p)]
         it["bundle"] = -1 if files is None else len(inner)
         # README 에는 없고 안쪽 스킬에만 있는 위험 명령·자동 실행도 보이게 앞의 몇 개를 같이 점검한다
         it["inner"] = [t for t in (get(raw + quote(p)) for p in inner[:INNER_SCAN]) if t]
@@ -387,6 +388,8 @@ def run(state: dict, *, get: Getter, call, similar, known: set[str], today: _dt.
         for text in [it["text"], *it.get("inner", [])]:
             b, c = scan(text)
             block, it["caution"] = list(dict.fromkeys(block + b)), list(dict.fromkeys(it["caution"] + c))
+        if it.get("bundle", 0) > 0 and "skill" not in f"{it['repo']} {it['desc']}".lower():
+            it["caution"].append("스킬이 딸린 앱일 수 있음")
         failed = [f"{who} 보안 점검 실패" for who, r in it.get("audits", {}).items() if r == "Fail"]
         if not it["text"]:
             seen[it["key"]] = today.isoformat()      # 원문을 못 찾은 것은 평가하지 않는다
@@ -433,7 +436,8 @@ def badge(p: dict) -> str:
     else:
         parts.append("보안 점검 기록 없음")
     if p.get("bundle"):
-        parts.append(f"스킬 {p['bundle']}개 모음")
+        n = p["bundle"]
+        parts.append(f"스킬 {n}개 모음" + (f"(안전 점검은 {INNER_SCAN}개만)" if n > INNER_SCAN else ""))
     if p.get("license") == "없음":
         parts.append("사용 허가 표시 없음")
     parts.append({"무료": "무료", "유료": "유료 필요"}.get(p.get("cost") or "", "비용 모름"))
