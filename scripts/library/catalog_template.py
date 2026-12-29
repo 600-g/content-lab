@@ -145,7 +145,7 @@ h1,h2,h3{margin:0}
 NAV_SIDE = (
     ("collect", "수집", "/", "＋"),
     ("catalog", "도서관", "/catalog", "📚"),
-    ("archive", "보관함", "/archive", "🗄"),
+    ("archive", "안 쓰는 스킬", "/archive", "🗄"),
     ("connect", "MCP 연결", "/connect", "🔌"),
     ("settings", "설정", "/#settings", "⚙"),
 )

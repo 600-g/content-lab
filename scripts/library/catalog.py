@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = PROJECT_ROOT / "logs" / "catalog.html"
 PAGE_TITLE = "두근 스킬 도서관"
-ARCHIVE_TITLE = "두근 스킬 보관함"
+ARCHIVE_TITLE = "안 쓰는 스킬"
 DATA_TEXT_BODY_CHARS = 1500
 NEW_BADGE_DAYS = 7     # 등록 7일 이내 카드엔 NEW 배지
 TOOL_CHIP_MAX = 10
@@ -263,7 +263,7 @@ def _render_card(r: SkillRecord, i: int) -> str:
     url = post_url(r.slug)
     badges = _grade_badge(r.grade) + _source_badge(src_type)
     if r.archived:
-        badges += f'<span class="arch">보관 {_esc(r.archived)}</span>'
+        badges += f'<span class="arch">안 씀 {_esc(r.archived)}</span>'
     elif _is_new(r):
         badges += '<span class="new">NEW</span>'
     reason = f'  <p class="creason">↳ {_esc(r.archive_reason)}</p>\n' if r.archived and r.archive_reason else ""
@@ -362,8 +362,8 @@ def render_catalog(
     if archive_mode:
         foot = '<p class="foot"><a href="/catalog">← 스킬 도서관으로</a></p>'
     elif archived_count:
-        foot = (f'<p class="foot">보관함 {archived_count}건 — 현재 기준으로 내려둔 스킬. '
-                f'<a href="/archive">보관함 보기 →</a></p>')
+        foot = (f'<p class="foot">안 쓰는 스킬 {archived_count}건. '
+                f'<a href="/archive">보기 →</a></p>')
     else:
         foot = ""
     return T.CATALOG_PAGE.format(
@@ -373,8 +373,8 @@ def render_catalog(
         nav=T.nav_html("archive" if archive_mode else "catalog"),
         title=_esc(ARCHIVE_TITLE if archive_mode else PAGE_TITLE),
         kicker="ARCHIVE" if archive_mode else "SKILL LIBRARY",
-        h1_a="스킬" if not archive_mode else "스킬",
-        h1_b="보관함" if archive_mode else "도서관",
+        h1_a="안 쓰는" if archive_mode else "스킬",
+        h1_b="스킬" if archive_mode else "도서관",
         tagline=ARCHIVE_TAGLINE if archive_mode else CATALOG_TAGLINE,
         css=T.BASE_CSS + T.CATALOG_CSS,
         js=T.CATALOG_JS,
@@ -431,8 +431,8 @@ def render_skill_page(rec: SkillRecord, index: LibraryIndex, *, nonce: str | Non
         chips.append(f'<span class="tag">최신화 {_esc(rec.refreshed)}</span>')
     notice = ""
     if rec.archived:
-        chips.append(f'<span class="arch">보관 {_esc(rec.archived)}</span>')
-        notice = (f'<div class="notice"><b>보관된 스킬</b> — {_esc(rec.archive_reason or "현재 기준으로 활용도가 낮다고 판정")}. '
+        chips.append(f'<span class="arch">안 씀 {_esc(rec.archived)}</span>')
+        notice = (f'<div class="notice"><b>안 쓰는 스킬</b> — {_esc(rec.archive_reason or "현재 기준으로 활용도가 낮다고 판정")}. '
                   f'검색·MCP 에는 나오지 않습니다. 되살리기: <code>scripts.library.curate --restore {_esc(rec.slug)}</code></div>')
     sources_html = "".join(
         f'<span class="tag">✍️ 직접 입력한 텍스트</span>' if _is_paste(u)

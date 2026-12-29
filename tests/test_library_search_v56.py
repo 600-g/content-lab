@@ -151,7 +151,7 @@ class ArchiveRoutesTest(unittest.TestCase):
     def test_archive_page_and_footer_link(self):
         cat = self.client.get("/catalog").get_data(as_text=True)
         self.assertIn('href="/archive"', cat)
-        self.assertIn("보관함 1건", cat)
+        self.assertIn("안 쓰는 스킬 1건", cat)
         self.assertIn('data-aliases="', cat)
         self.assertIn('data-sort="recent"', cat)
         self.assertIn("connect-src 'self'", cat)   # 의미검색 fetch 가 CSP 에 막히지 않게 (실사고: Failed to fetch)
@@ -164,13 +164,13 @@ class ArchiveRoutesTest(unittest.TestCase):
         r = self.client.get("/skill/old-gpt4-tricks")
         self.assertEqual(r.status_code, 200)
         html = r.get_data(as_text=True)
-        self.assertIn("보관된 스킬", html)
+        self.assertIn("<b>안 쓰는 스킬</b>", html)
         self.assertIn('href="/archive"', html)
 
     def test_catalog_without_archive_has_no_footer(self):
         idx = lib_index.load_index(self.root)
         html = render_catalog(idx, archived_count=0)
-        self.assertNotIn("보관함 보기", html)   # 내비에는 /archive 링크가 항상 있다 — 하단 안내문만 검사
+        self.assertNotIn('href="/archive">보기 →', html)   # 내비에는 /archive 링크가 항상 있다 — 하단 안내문만 검사
         self.assertIn('data-created=', html)
 
 

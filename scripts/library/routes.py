@@ -169,7 +169,7 @@ def register_library_routes(
         """사서 — 주간 보고와 확인 목록. /watch 처럼 관리자만 열린다."""
         from scripts.library import librarian
         latest = librarian.load_latest()
-        resp = Response(librarian.render_page(latest, librarian.todo(latest)), mimetype="text/html")
+        resp = Response(librarian.render_page(latest, librarian.todo(latest), librarian.merged_list()), mimetype="text/html")
         resp.headers["Cache-Control"] = "no-store"
         return resp
 
@@ -180,8 +180,18 @@ def register_library_routes(
         d = request.get_json(silent=True)   # JSON 만 받는다(다른 사이트의 폼 전송 차단)
         if not isinstance(d, dict):
             return _json_error("요청을 읽지 못했어요", 400)
-        ok, message = librarian.act(str(d.get("action") or ""), str(d.get("key") or ""), str(d.get("slug") or ""))
+        action, key = str(d.get("action") or ""), str(d.get("key") or "")
+        from scripts.library import merge_draft as md
+        merge = {"merge": md.start, "apply": md.apply, "cancel": md.cancel, "undo": md.undo}.get(action)
+        ok, message = merge(key) if merge else librarian.act(action, key, str(d.get("slug") or ""))
         return (jsonify({"ok": True, "message": message}), 200) if ok else _json_error(message, 400)
+
+    @app.get("/api/librarian/draft")
+    def librarian_draft():
+        from scripts.library import merge_draft as md
+        keys = ("status", "message", "md", "from_a", "from_b", "dropped")
+        d = md.read(request.args.get("key", ""))
+        return jsonify({"ok": True, "draft": {k: d[k] for k in keys if k in d}})
 
     @app.get("/api/library/librarian")
     def librarian_brief():

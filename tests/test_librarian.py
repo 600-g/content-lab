@@ -106,7 +106,7 @@ class WeeklyTest(Base):
         self.assertEqual([n["slug"] for n in r["new"]], ["d"])
         self.assertFalse(r["watch_error"])
         text = lb.summarize(r, 4)
-        for word in ("새로 들어옴 1개", "최신화 1개", "새 후보 3개", "확인해 주세요 4개", "못 한 것 2개"):
+        for word in ("새로 들어옴 1개", "최신화 1개", "새 후보 3개", "정해 주세요 4개", "못 한 것 2개"):
             self.assertIn(word, text)
 
     def test_weekly_saves_even_if_push_fails(self):

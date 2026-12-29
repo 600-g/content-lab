@@ -3,8 +3,9 @@
 하는 일
   1) 새로 들어온 스킬 알림 — 웹 등록은 app.py 가 이미 알리므로, 그 밖의 길(명령줄 수집·폴더에 직접 만든 것)만. AI 안 씀.
   2) 주간 보고 한 건 — 월요일 curate(최신화·보관) + watch(새 후보) 결과를 모아 푸시도 하나로. 빠진 겹침 비교 값도 채운다.
-  3) 확인 목록(/librarian, 관리자만) — 애매해서 쌓인 것·서로 겹쳐 보이는 것. 사람이 [그대로 두기]·[보관]·[되돌리기]를 누른다.
-안 하는 일: 스킬 합치기·지우기. 보관은 skills_archive/ 로 옮기는 것이고 언제든 되돌린다.
+  3) 확인 목록(/librarian, 관리자만) — 애매해서 쌓인 것·서로 겹쳐 보이는 것. 사람이 [계속 쓰기]·[그만 쓰기]·[하나로 합치기]를 누른다.
+혼자 하지 않는 일: 합치기(사람이 누르고, 초안을 보고, 다시 눌러야 반영 — merge_draft.py)·지우기.
+"그만 쓰기"는 skills_archive/ 로 옮기는 것이고 언제든 되돌린다.
 
 파일을 나눠 쓴다(서로 덮어쓰지 않게): librarian_state.json = 서버(app.py)만, librarian_latest.json = 주간 작업만.
 """
@@ -172,7 +173,7 @@ def held(docs: list, state_path: Path | str = STATE_PATH) -> set[str]:
 
 def todo(latest: Optional[dict], *, mirror_dir: Path | str = cu.MIRROR_DIR, state_path: Path | str = STATE_PATH,
          curate_state: Path | str = cu.STATE_PATH) -> list[dict]:
-    """사람이 볼 것. 「그대로 두기」한 것은 본문이 바뀔 때까지 다시 나오지 않는다."""
+    """사람이 볼 것. 「계속 쓰기」한 것은 본문이 바뀔 때까지 다시 나오지 않는다."""
     docs = {d.slug: d for d in cu.load_all(mirror_dir)}
     keep = _read(state_path, {}).get("keep") or {}
     out = []
@@ -191,11 +192,11 @@ def todo(latest: Optional[dict], *, mirror_dir: Path | str = cu.MIRROR_DIR, stat
 
 
 def summarize(report: dict, waiting: int) -> str:
-    parts = [f"{label} {len(report[k])}개" for k, label in (("new", "새로 들어옴"), ("refreshed", "최신화"), ("archived", "보관")) if report[k]]
+    parts = [f"{label} {len(report[k])}개" for k, label in (("new", "새로 들어옴"), ("refreshed", "최신화"), ("archived", "그만 쓰게 됨")) if report[k]]
     if report["picks"]:
         parts.append(f"새 후보 {report['picks']}개")
     if waiting:
-        parts.append(f"확인해 주세요 {waiting}개")
+        parts.append(f"정해 주세요 {waiting}개")
     if report["failed"]:
         parts.append(f"못 한 것 {report['failed']}개")
     if report["watch_error"]:
@@ -224,7 +225,7 @@ def act(action: str, key: str, slug: str = "", *, mirror_dir: Path | str = cu.MI
         archive_dir: Path | str = cu.ARCHIVE_DIR, global_dir: Path | str | None = None,
         state_path: Path | str = STATE_PATH, backup_root: Path | str = PROJECT_ROOT / "logs",
         embed: bool = True) -> tuple[bool, str]:
-    """keep = 그대로 두기, archive = 보관(백업 뒤 옮김), restore = 되돌리기. (성공, 사람에게 보일 말)"""
+    """keep = 계속 쓰기, archive = 그만 쓰기(백업 뒤 옮김), restore = 다시 쓰기. (성공, 사람에게 보일 말)"""
     slugs = [s for s in ([slug] if action in ("archive", "restore") else key.split("|"))]
     if not 1 <= len(slugs) <= 2 or not all(isinstance(s, str) and is_valid_slug(s) for s in slugs):
         return False, "스킬 이름이 올바르지 않아요"
@@ -232,28 +233,28 @@ def act(action: str, key: str, slug: str = "", *, mirror_dir: Path | str = cu.MI
         if action == "restore":
             res = cu.restore_skill(slugs[0], mirror_dir=mirror_dir, archive_dir=archive_dir, global_dir=global_dir)
             if not res.get("ok"):
-                return False, "되돌리지 못했어요. 이미 되돌렸거나 보관함에 없어요"
+                return False, "다시 쓰지 못했어요. 이미 쓰고 있거나 글이 없어요"
             doc = cu.load_skill(Path(mirror_dir) / slugs[0] / "SKILL.md")
             if embed:
                 cu._reembed(doc.slug, doc.text)
             _keep(state_path, doc.slug, doc.digest)   # 사람이 되살린 것을 다음 주에 다시 보관하지 않게
-            return True, "되돌렸어요"
+            return True, "다시 써요"
         paths = [Path(mirror_dir) / s / "SKILL.md" for s in slugs]
         if not all(p.exists() for p in paths):
             return False, "이미 없는 스킬이에요. 화면을 새로 열어 주세요"
         docs = {s: cu.load_skill(p) for s, p in zip(slugs, paths)}
         if action == "keep":
             _keep(state_path, key, _digests(docs, *slugs))
-            return True, "그대로 둘게요"
+            return True, "둘 다 쓸게요" if len(slugs) == 2 else "계속 쓸게요"
         if action == "archive":
             if (Path(archive_dir) / slugs[0]).exists():   # archive_skill 은 같은 이름을 덮어쓴다 — 사람이 볼 때까지 멈춘다
-                return False, "보관함에 같은 이름이 이미 있어서 멈췄어요"
+                return False, "안 쓰는 스킬에 같은 이름이 이미 있어서 멈췄어요"
             day = _dt.date.today().strftime("%Y%m%d")
-            cu.archive_skill(docs[slugs[0]], "사서 확인 목록에서 직접 보관", archive_dir=archive_dir, global_dir=global_dir,
+            cu.archive_skill(docs[slugs[0]], "사서 화면에서 직접 그만 쓰기로 함", archive_dir=archive_dir, global_dir=global_dir,
                              backup_dir=Path(backup_root) / f"backup_librarian_{day}")
             if embed:
                 cu._unembed(slugs[0])
-            return True, "보관했어요"
+            return True, "이제 안 써요. 글은 남아 있어요"
     return False, "모르는 동작이에요"
 
 
@@ -261,6 +262,10 @@ def act(action: str, key: str, slug: str = "", *, mirror_dir: Path | str = cu.MI
 
 def load_latest(path: Path | str = LATEST_PATH) -> Optional[dict]:
     return _read(path, {}) or None
+
+
+def merged_list(path: Path | str = STATE_PATH) -> dict:
+    return _read(path, {}).get("merged") or {}
 
 
 def brief(latest: Optional[dict], waiting: int) -> dict:
@@ -272,19 +277,25 @@ def brief(latest: Optional[dict], waiting: int) -> dict:
             "archived": names("archived"), "picks": latest["picks"], "failed": latest["failed"], "todo": waiting}
 
 
-def render_page(latest: Optional[dict], items: list[dict]) -> str:
+def render_page(latest: Optional[dict], items: list[dict], merged: Optional[dict] = None) -> str:
     e = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
     link = lambda s, base="/skill/": f'<a href="{base}{e(s["slug"])}">{e(s["title"])}</a>'  # noqa: E731
-    btn = lambda act_, key, slug, label: (f'<button type="button" data-act="{act_}" data-key="{e(key)}" data-slug="{e(slug)}">'  # noqa: E731
-                                          f'{e(label)}</button>')
+
+    def btn(act_: str, label: str, key: str = "", slug: str = "", main: bool = False) -> str:
+        return (f'<button type="button"{" class=main" if main else ""} data-act="{act_}" data-key="{e(key)}" data-slug="{e(slug)}">'
+                f'{e(label)}</button>')
 
     def card(it: dict) -> str:
-        two = it["kind"] == "same"
-        names = "".join(f"<div>{link(s)}</div>" for s in it["skills"])
-        away = "".join(btn("archive", it["key"], s["slug"], (("위" if i == 0 else "아래") + "만 보관") if two else "보관")
-                       for i, s in enumerate(it["skills"]))
-        why = f"<p>{e(it['reason'])}</p>" if two else f"<details><summary>왜 물어보나요?</summary><p>{e(it['reason'])}</p></details>"
-        return f"<li>{names}{why}{btn('keep', it['key'], '', '둘 다 두기' if two else '그대로 두기')}{away}</li>"
+        key, sk = it["key"], it["skills"]
+        if it["kind"] == "review":
+            s = sk[0]
+            return (f"<li><div>{link(s)}</div><details><summary>왜 물어보나요?</summary><p>{e(it['reason'])}</p></details>"
+                    f"{btn('keep', '계속 쓰기', key, main=True)}{btn('archive', '그만 쓰기', key, s['slug'])}</li>")
+        one = "".join(f"<div>{btn('archive', '「' + s['title'] + '」만 쓰기', key, other['slug'])}</div>"
+                      for s, other in ((sk[0], sk[1]), (sk[1], sk[0])))
+        return (f'<li data-pair="{e(key)}"><div>{link(sk[0])}</div><div>{link(sk[1])}</div><div class="ask">'
+                f"{btn('merge', '하나로 합치기', key, main=True)}{btn('keep', '둘 다 쓰기', key)}"
+                f"<details><summary>하나만 쓰기</summary>{one}</details></div><div class=\"draft\" aria-live=\"polite\"></div></li>")
 
     def part(title: str, rows: list[dict], row: Callable[[dict], str]) -> str:
         return f"<details><summary>{title} {len(rows)}개</summary><ul>{''.join(row(r) for r in rows)}</ul></details>" if rows else ""
@@ -292,37 +303,66 @@ def render_page(latest: Optional[dict], items: list[dict]) -> str:
     done = ""
     if latest:
         head = f"{e(latest['date'])} · 스킬 {int(latest['total'])}개 · {e(summarize(latest, len(items)))}"
-        done = (part("새로 들어옴", latest["new"], lambda r: f"<li>{link(r)}</li>")
-                + part("최신화", latest["refreshed"], lambda r: f"<li>{link(r)}</li>")
-                + part("보관", latest["archived"], lambda r: f"<li>{link(r, '/archive#')}<p>{e(r['reason'])}</p>{btn('restore', '', r['slug'], '되돌리기')}</li>"))
+        done = (part("새로 들어온 스킬", latest["new"], lambda r: f"<li>{link(r)}</li>")
+                + part("최신화한 스킬", latest["refreshed"], lambda r: f"<li>{link(r)}</li>")
+                + part("그만 쓰게 된 스킬", latest["archived"],
+                       lambda r: f"<li>{link(r, '/archive#')}<p>{e(r['reason'])}</p>{btn('restore', '다시 쓰기', '', r['slug'])}</li>"))
+    done += part("합친 스킬", [{**m, "key": k} for k, m in (merged or {}).items()],
+                 lambda m: f"<li><a href=\"/skill/{e(m['keeper'])}\">{e(m['keeper'])}</a><p>{e(m['absorbed'])} 글을 여기에 합쳤어요.</p>"
+                           f"{btn('undo', '되돌리기', m['key'])}</li>")
     same = [i for i in items if i["kind"] == "same"]
     review = [i for i in items if i["kind"] == "review"]
-    asks = "".join(f"<h2>{t}</h2><ul>{''.join(map(card, rows))}</ul>" for t, rows in
-                   (("겹쳐 보이는 스킬", same), ("오래돼서 애매한 스킬", review)) if rows) or "<p>확인할 것이 없어요.</p>"
-    return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
+    asks = "".join(f"<h2>{t}</h2><p>{hint}</p><ul>{''.join(map(card, rows))}</ul>" for t, hint, rows in (
+        ("비슷한 스킬", "합치기를 누르면 둘의 핵심을 모은 글을 먼저 보여 드려요. 보고 나서 정하면 돼요.", same),
+        ("계속 쓸지 정할 스킬", "그만 쓰면 검색과 추천에서 빠져요. 글은 남아 있어 언제든 다시 쓸 수 있어요.", review)) if rows) or "<p>정할 것이 없어요.</p>"
+    return PAGE.replace("__HEAD__", head).replace("__DONE__", done).replace("__ASKS__", asks)
+
+
+PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>사서</title>
 <link rel="stylesheet" href="/static/tokens.css"><style>
-body{{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;line-height:1.5}}
-ul{{list-style:none;padding:0}}li{{border:1px solid #8884;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}}
-h2{{font-size:1.1rem;margin:28px 0 0}}summary{{cursor:pointer;min-height:44px;line-height:44px}}
-li a{{font-weight:600;color:inherit}}p{{margin:6px 0}}small{{opacity:.7}}
-button{{margin:10px 8px 0 0;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #8886;font:inherit;cursor:pointer}}
-</style></head><body><a href="/">← 처음으로</a><h1>사서</h1><p>{head}</p>{done}<p><a href="/watch">새 스킬 후보 보기</a></p>{asks}
-<p><small>보관해도 지워지지 않아요. 언제든 되돌릴 수 있어요.</small></p><script>
-document.addEventListener('click',async function(ev){{
+body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;line-height:1.5}
+ul{list-style:none;padding:0}li{border:1px solid #8884;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+h2{font-size:1.1rem;margin:28px 0 0}h3{font-size:1rem;margin:14px 0 0}summary{cursor:pointer;min-height:44px;line-height:44px}
+li a{font-weight:600;color:inherit}p{margin:6px 0}
+button{margin:10px 8px 0 0;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #8886;font:inherit;cursor:pointer;text-align:left}
+button.main{font-weight:700;border:2px solid currentColor}
+.draft ul{margin:4px 0;padding-left:18px;list-style:disc}.draft li{border:0;padding:0;margin:4px 0}
+.draft pre{white-space:pre-wrap;font:inherit;font-size:.9rem;max-height:60vh;overflow:auto;border:1px solid #8884;border-radius:8px;padding:12px}
+</style></head><body><a href="/">← 처음으로</a><h1>사서</h1><p>__HEAD__</p>__DONE__<p><a href="/watch">새 스킬 후보 보기</a></p>__ASKS__<script>
+function make(tag,text){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x}
+function button(act,label,key,slug,main){const b=make('button',label);b.type='button';b.dataset.act=act;b.dataset.key=key||'';b.dataset.slug=slug||'';if(main)b.className='main';return b}
+function say(li,text){let p=li.querySelector('.say');if(!p){p=make('p');p.className='say';p.setAttribute('role','status');li.appendChild(p)}p.textContent=text}
+function show(li,d){
+const box=li.querySelector('.draft'),ask=li.querySelector('.ask'),key=li.dataset.pair;box.textContent='';
+ask.hidden=d.status==='working'||d.status==='ready';
+if(d.status==='working'){box.append(make('p','두 글을 읽고 합치는 중이에요. 몇 분 걸려요. 화면을 닫아도 돼요.'));setTimeout(function(){look(li)},5000);return}
+if(d.status==='failed'){box.append(make('p',d.message));return}
+if(d.status!=='ready')return;
+const names=Array.from(li.querySelectorAll(':scope > div > a')).map(function(a){return a.textContent});
+box.append(make('h3','이렇게 합치려고 해요'));
+[['「'+names[0]+'」에서 살린 것',d.from_a],['「'+names[1]+'」에서 살린 것',d.from_b],['뺀 것',d.dropped]].forEach(function(r){
+if(!r[1].length)return;box.append(make('p',r[0]));const u=make('ul');r[1].forEach(function(x){u.append(make('li',x))});box.append(u)});
+const more=make('details');more.append(make('summary','합친 글 전체 보기'),make('pre',d.md));
+box.append(more,button('apply','이대로 합치기',key,'',true),button('cancel','합치지 않기',key))}
+async function look(li){try{const r=await fetch('/api/librarian/draft?key='+encodeURIComponent(li.dataset.pair));const d=await r.json();if(r.ok)show(li,d.draft);else setTimeout(function(){look(li)},15000)}
+catch(err){setTimeout(function(){look(li)},15000)}}
+document.querySelectorAll('li[data-pair]').forEach(look);
+document.addEventListener('click',async function(ev){
 const b=ev.target.closest('button[data-act]');if(!b)return;
-const li=b.closest('li'),all=li.querySelectorAll('button');all.forEach(function(x){{x.disabled=true}});
+const act=b.dataset.act,key=b.dataset.key,slug=b.dataset.slug,li=b.closest('li'),all=li.querySelectorAll('button');
+all.forEach(function(x){x.disabled=true});
 let msg='연결이 안 돼요. 다시 눌러 주세요',ok=false;
-try{{const r=await fetch('/api/librarian/act',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-body:JSON.stringify({{action:b.dataset.act,key:b.dataset.key,slug:b.dataset.slug}})}});
-const d=await r.json();ok=!!d.ok;msg=d.message||d.error||msg;}}catch(err){{}}
-let p=li.querySelector('.say');if(!p){{p=document.createElement('p');p.className='say';p.setAttribute('role','status');li.appendChild(p)}}
-p.textContent=msg;
-if(!ok){{all.forEach(function(x){{x.disabled=false}});return}}
-all.forEach(function(x){{x.remove()}});
-if(b.dataset.act==='archive'){{const u=document.createElement('button');u.type='button';u.textContent='되돌리기';
-u.dataset.act='restore';u.dataset.key='';u.dataset.slug=b.dataset.slug;li.appendChild(u)}}
-}});
+try{const r=await fetch('/api/librarian/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act,key:key,slug:slug})});
+const d=await r.json();ok=!!d.ok;msg=d.message||d.error||msg}catch(err){}
+all.forEach(function(x){x.disabled=false});
+if(ok&&act==='merge'){say(li,'');show(li,{status:'working'});return}
+if(ok&&act==='cancel'){say(li,msg);show(li,{status:'none'});return}
+say(li,msg);if(!ok)return;
+li.querySelectorAll('.ask,.draft').forEach(function(x){x.remove()});li.querySelectorAll('button').forEach(function(x){x.remove()});
+if(act==='archive')li.append(button('restore','다시 쓰기','',slug));
+if(act==='apply')li.append(button('undo','되돌리기',key));
+});
 </script></body></html>"""
 
 
