@@ -16,7 +16,9 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from scripts.library import usage
 from tests.fixtures import SKILLS, make_mirror
 
 SERVER = Path(__file__).resolve().parents[1] / "scripts" / "library" / "mcp_server.py"
@@ -222,6 +224,20 @@ class LocalBackendSeamTest(unittest.TestCase):
         raw, mode = self.ms.backend_get("instagram-reels-script-automation")
         self.assertEqual(mode, "inproc")
         self.assertIn("---", raw)
+
+    def test_connector_get_skill_is_recorded_once(self):
+        """커넥터가 본문을 꺼낼 때만 한 줄. 없는 스킬과 로컬 stdio(HTTP 라우트가 기록)는 적지 않는다."""
+        slug = "instagram-reels-script-automation"
+        path = self.root / "usage.jsonl"
+        with mock.patch.object(usage, "PATH", path):
+            self.ms.use_local_backend()
+            self.assertFalse(self.ms.call_tool("get_skill", {"slug": f" {slug} "})[1])
+            self.assertTrue(self.ms.call_tool("get_skill", {"slug": "none-such"})[1])
+            self.ms._FORCE_LOCAL = False
+            with mock.patch.object(self.ms, "backend_get", return_value=("본문", "http")):
+                self.assertFalse(self.ms.call_tool("get_skill", {"slug": slug})[1])
+        rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["slug"], r["how"]) for r in rows], [(slug, "mcp")])
 
     def test_list_uses_local_index(self):
         self.ms.use_local_backend()

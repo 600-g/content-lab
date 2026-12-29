@@ -55,6 +55,11 @@ def register_library_routes(
     def _archive_index():
         return get_index(archive_root or ARCHIVE_DIR)
 
+    def _used(slug: str, how: str) -> None:
+        if mirror_root is None:          # 시험용 폴더로 띄운 것은 적지 않는다
+            from scripts.library import usage
+            usage.record(slug, how)
+
     @app.after_request
     def _library_cors(resp: Response) -> Response:
         if request.path.startswith("/api/library/") and request.method in ("GET", "OPTIONS"):
@@ -116,6 +121,7 @@ def register_library_routes(
         rec = _index().get(slug)
         if rec is None:
             return _json_error(f"스킬 없음: {slug}", 404)
+        _used(slug, "api")
         if request.args.get("format") == "raw":
             return Response(rec.raw_md, mimetype="text/markdown")
         return jsonify({
@@ -227,6 +233,7 @@ def register_library_routes(
             rec = idx.get(slug)
         if rec is None:
             return _json_error(f"스킬 없음: {slug}", 404)
+        _used(slug, "web")
         with _PAGE_LOCK:
             if _PAGE_CACHE["version"] != idx.version:
                 _PAGE_CACHE.update({"version": idx.version, "pages": {}})

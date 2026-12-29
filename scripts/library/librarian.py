@@ -3,6 +3,7 @@
 하는 일
   1) 새로 들어온 스킬 알림 — 웹 등록은 app.py 가 이미 알리므로, 그 밖의 길(명령줄 수집·폴더에 직접 만든 것)만. AI 안 씀.
   2) 주간 보고 한 건 — 월요일 curate(최신화·보관) + watch(새 후보) 결과를 모아 푸시도 하나로. 빠진 겹침 비교 값도 채운다.
+     안 쓴 스킬 추천도 여기서 일주일에 한 번(사용자 12-30) — 두 달 동안 꺼낸 기록이 없는 것 중 3개, 이미 추천한 것은 맨 뒤로. 치우지는 않는다.
   3) 확인 목록(/librarian, 관리자만) — 애매해서 쌓인 것·서로 겹쳐 보이는 것. 사람이 [계속 쓰기]·[그만 쓰기]·[하나로 합치기]를 누른다.
 혼자 하지 않는 일: 합치기(사람이 누르고, 초안을 보고, 다시 눌러야 반영 — merge_draft.py)·지우기.
 "그만 쓰기"는 skills_archive/ 로 옮기는 것이고 언제든 되돌린다.
@@ -38,6 +39,8 @@ SAME_SCORE = 0.91        # 이 이상 비슷하면 "겹쳐 보여요"
 MAX_SAME = 20
 MAX_FILL = 10            # 한 주에 채우는 비교 값(무료 임베딩 호출) 상한
 NEW_DAYS = 7
+UNUSED_DAYS = 60
+SUGGEST = 3
 
 _LOCK = threading.RLock()
 
@@ -161,6 +164,29 @@ def build(curate_report: Optional[dict] = None, watch_report: Optional[dict] = N
     }
 
 
+def suggest(previous: Optional[dict] = None, *, mirror_dir: Path | str = cu.MIRROR_DIR, usage_path: Optional[Path | str] = None,
+            curate_state: Path | str = cu.STATE_PATH, today: Optional[_dt.date] = None) -> dict:
+    """두 달 동안 꺼낸 기록이 없는 스킬과 그중 이번 주 추천(등급 높은 것부터, 되도록 분류를 섞어서). AI 안 씀."""
+    from scripts.library import usage
+    today = today or _dt.date.today()
+    since = (today - _dt.timedelta(days=UNUSED_DAYS)).isoformat()
+    young = (today - _dt.timedelta(days=NEW_DAYS)).isoformat()
+    used = usage.last_used(usage_path)
+    asking = {s for s, st in (cu.load_state(curate_state).get("skills") or {}).items() if st.get("verdict") == "review"}
+    unused = [d for d in cu.load_all(mirror_dir) if used.get(d.slug, "") < since and d.created <= young]
+    told = {s: day for s, day in ((previous or {}).get("suggested") or {}).items()}
+    pool = sorted((d for d in unused if d.slug not in asking and d.grade in ("S", "A", "B")), key=lambda d: d.created, reverse=True)
+    pool.sort(key=lambda d: (told.get(d.slug, ""), "SAB".index(d.grade)))
+    picks: list = []
+    for d in pool:                       # 1차: 분류가 겹치지 않게
+        if len(picks) < SUGGEST and d.category not in {x.category for x in picks} and told.get(d.slug, "") == told.get(pool[0].slug, ""):
+            picks.append(d)
+    picks += [d for d in pool if d not in picks][:SUGGEST - len(picks)]
+    return {"suggest": [{"slug": d.slug, "title": d.title, "reason": d.description[:200]} for d in picks],
+            "unused": [{"slug": d.slug, "title": d.title} for d in sorted(unused, key=lambda d: d.title)],
+            "suggested": {**told, **{d.slug: today.isoformat() for d in picks}}}
+
+
 def _digests(docs: dict, *slugs: str) -> str:
     return "+".join(docs[s].digest for s in slugs)
 
@@ -201,6 +227,8 @@ def summarize(report: dict, waiting: int) -> str:
     parts = [f"{label} {len(report[k])}개" for k, label in (("new", "새로 들어옴"), ("refreshed", "최신화"), ("archived", "그만 쓰게 됨")) if report[k]]
     if report["picks"]:
         parts.append(f"새 후보 {report['picks']}개")
+    if report.get("suggest"):
+        parts.append(f"안 써 본 스킬 추천 {len(report['suggest'])}개")
     if waiting:
         parts.append(f"정해 주세요 {waiting}개")
     if report["failed"]:
@@ -214,6 +242,10 @@ def weekly(curate_report: Optional[dict], watch_report: Optional[dict], *, push:
            notify: bool = True, latest_path: Path | str = LATEST_PATH) -> dict:
     """curate --apply 전체 실행의 맨 끝. 저장이 먼저, 알림은 나중(알림이 실패해도 보고는 남는다)."""
     report = build(curate_report, watch_report, fill=cu._reembed)
+    try:
+        report.update(suggest(load_latest(latest_path)))
+    except Exception:  # noqa: BLE001 — 추천이 안 돼도 보고는 나간다
+        logger.exception("안 쓴 스킬 추천 실패")
     _write(latest_path, report)
     if notify:
         try:
@@ -316,13 +348,18 @@ def render_page(latest: Optional[dict], items: list[dict], merged: Optional[dict
     done += part("합친 스킬", [{**m, "key": k} for k, m in (merged or {}).items()],
                  lambda m: f"<li><a href=\"/skill/{e(m['keeper'])}\">{e(m['keeper'])}</a><p>{e(m['absorbed'])} 글을 여기에 합쳤어요.</p>"
                            f"{btn('undo', '되돌리기', m['key'])}</li>")
+    tips = ""
+    if latest and latest.get("suggest"):
+        rows = "".join(f"<li><div>{link(r)}</div><p>{e(r['reason'])}</p>{btn('archive', '그만 쓰기', r['slug'], r['slug'])}</li>" for r in latest["suggest"])
+        tips = (f"<h2>이런 스킬도 있어요</h2><p>최근 두 달 동안 쓴 기록이 없는 스킬이에요. 매주 다른 것을 골라 드려요.</p><ul>{rows}</ul>"
+                + part("쓴 기록이 없는 스킬 모두 보기", latest.get("unused") or [], lambda r: f"<li>{link(r)}</li>"))
     same = [i for i in items if i["kind"] == "same"]
     review = [i for i in items if i["kind"] == "review"]
     every = f'<button type="button" class="main" id="all">{len(same)}쌍 모두 합친 글 만들기</button><p id="allsay" role="status"></p>' if len(same) > 1 else ""
     asks = "".join(f"<h2>{t}</h2><p>{hint}</p>{extra}<ul>{''.join(map(card, rows))}</ul>" for t, hint, extra, rows in (
         ("비슷한 스킬", "합치기를 누르면 둘의 핵심을 모은 글을 먼저 보여 드려요. 여러 개를 눌러 두면 차례대로 해요.", every, same),
         ("계속 쓸지 정할 스킬", "그만 쓰면 검색과 추천에서 빠져요. 글은 남아 있어 언제든 다시 쓸 수 있어요.", "", review)) if rows) or "<p>정할 것이 없어요.</p>"
-    return PAGE.replace("__HEAD__", head).replace("__DONE__", done).replace("__ASKS__", asks)
+    return PAGE.replace("__HEAD__", head).replace("__DONE__", done).replace("__TIPS__", tips).replace("__ASKS__", asks)
 
 
 PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
@@ -336,7 +373,7 @@ button{margin:10px 8px 0 0;min-height:44px;padding:8px 16px;border-radius:10px;b
 button.main{font-weight:700;border:2px solid currentColor}
 .draft ul{margin:4px 0;padding-left:18px;list-style:disc}.draft li{border:0;padding:0;margin:4px 0}
 .draft pre{white-space:pre-wrap;font:inherit;font-size:.9rem;max-height:60vh;overflow:auto;border:1px solid #8884;border-radius:8px;padding:12px}
-</style></head><body><a href="/">← 처음으로</a><h1>사서</h1><p>__HEAD__</p>__DONE__<p><a href="/watch">새 스킬 후보 보기</a></p>__ASKS__<script>
+</style></head><body><a href="/">← 처음으로</a><h1>사서</h1><p>__HEAD__</p>__DONE__<p><a href="/watch">새 스킬 후보 보기</a></p>__TIPS____ASKS__<script>
 function make(tag,text){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x}
 function button(act,label,key,slug,main){const b=make('button',label);b.type='button';b.dataset.act=act;b.dataset.key=key||'';b.dataset.slug=slug||'';if(main)b.className='main';return b}
 function say(li,text){let p=li.querySelector('.say');if(!p){p=make('p');p.className='say';p.setAttribute('role','status');li.appendChild(p)}p.textContent=text}
@@ -385,7 +422,17 @@ if(act==='apply')li.append(button('undo','되돌리기',key));
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="스킬박스 사서 — 지금 상태로 보고를 만든다 (AI 호출 없음, 알림 없음)")
     ap.add_argument("--apply", action="store_true", help="첫 보고를 저장 (이미 있으면 두지 않고, 기본은 보기만)")
+    ap.add_argument("--suggest", action="store_true", help="지금 보고에 이번 주 추천이 없으면 넣는다 (다음부터는 월요일마다)")
     args = ap.parse_args(argv)
+    if args.suggest:
+        latest = load_latest()
+        if not latest or latest.get("suggest"):
+            print("주간 보고가 없거나 이미 추천이 있어 그대로 둡니다")
+            return 0
+        latest.update(suggest(latest))
+        _write(LATEST_PATH, latest)
+        print(f"기록 없음 {len(latest['unused'])}개, 추천: " + ", ".join(r["slug"] for r in latest["suggest"]))
+        return 0
     report = build()
     print(summarize(report, len(todo(report))))
     for p in report["same"]:

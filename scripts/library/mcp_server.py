@@ -343,6 +343,12 @@ def call_tool(name: str, args: dict) -> tuple[str, bool]:
             raw, mode = backend_get(slug)
             if raw is None:
                 return f"스킬 없음: {slug} — search_skills 로 먼저 찾아보세요.", True
+            if _FORCE_LOCAL:                 # 원격 커넥터만 — 로컬 stdio 는 HTTP 라우트가 기록한다(두 번 세지 않게)
+                try:
+                    from scripts.library import usage
+                    usage.record(slug, "mcp")
+                except Exception as e:  # noqa: BLE001 — 기록이 안 돼도 본문은 돌려준다
+                    _log(f"사용 기록 실패: {e!r}")
             return raw + _mode_tag(mode), False
         if name == "list_skills":
             sort = _clamp_sort(args.get("sort"))
