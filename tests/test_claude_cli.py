@@ -62,7 +62,7 @@ class JsonCallTest(Base):
         self.assertEqual(cmd[cmd.index("--tools") + 1], "", "도구 전부 차단 — 순수 생성 호출")
         self.assertEqual(cmd[cmd.index("--setting-sources") + 1], "", "글로벌 CLAUDE.md/스킬 로드 차단")
         self.assertEqual(cmd[cmd.index("--output-format") + 1], "json")
-        self.assertEqual(cmd[cmd.index("--model") + 1], "claude-sonnet-5")
+        self.assertEqual(cmd[cmd.index("--model") + 1], cc.model())
         self.assertNotIn("--bare", cmd)   # gotcha 19 — OAuth 무시
 
     def test_structured_output_is_returned_as_json_text(self):
