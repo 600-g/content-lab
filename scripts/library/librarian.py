@@ -318,9 +318,10 @@ def render_page(latest: Optional[dict], items: list[dict], merged: Optional[dict
                            f"{btn('undo', '되돌리기', m['key'])}</li>")
     same = [i for i in items if i["kind"] == "same"]
     review = [i for i in items if i["kind"] == "review"]
-    asks = "".join(f"<h2>{t}</h2><p>{hint}</p><ul>{''.join(map(card, rows))}</ul>" for t, hint, rows in (
-        ("비슷한 스킬", "합치기를 누르면 둘의 핵심을 모은 글을 먼저 보여 드려요. 보고 나서 정하면 돼요.", same),
-        ("계속 쓸지 정할 스킬", "그만 쓰면 검색과 추천에서 빠져요. 글은 남아 있어 언제든 다시 쓸 수 있어요.", review)) if rows) or "<p>정할 것이 없어요.</p>"
+    every = f'<button type="button" class="main" id="all">{len(same)}쌍 모두 합친 글 만들기</button><p id="allsay" role="status"></p>' if len(same) > 1 else ""
+    asks = "".join(f"<h2>{t}</h2><p>{hint}</p>{extra}<ul>{''.join(map(card, rows))}</ul>" for t, hint, extra, rows in (
+        ("비슷한 스킬", "합치기를 누르면 둘의 핵심을 모은 글을 먼저 보여 드려요. 여러 개를 눌러 두면 차례대로 해요.", every, same),
+        ("계속 쓸지 정할 스킬", "그만 쓰면 검색과 추천에서 빠져요. 글은 남아 있어 언제든 다시 쓸 수 있어요.", "", review)) if rows) or "<p>정할 것이 없어요.</p>"
     return PAGE.replace("__HEAD__", head).replace("__DONE__", done).replace("__ASKS__", asks)
 
 
@@ -341,7 +342,8 @@ function button(act,label,key,slug,main){const b=make('button',label);b.type='bu
 function say(li,text){let p=li.querySelector('.say');if(!p){p=make('p');p.className='say';p.setAttribute('role','status');li.appendChild(p)}p.textContent=text}
 function show(li,d){
 const box=li.querySelector('.draft'),ask=li.querySelector('.ask'),key=li.dataset.pair;box.textContent='';
-ask.hidden=d.status==='working'||d.status==='ready';
+ask.hidden=d.status==='waiting'||d.status==='working'||d.status==='ready';
+if(d.status==='waiting'){box.append(make('p',d.ahead?'앞에 '+d.ahead+'개 있어요. 차례가 되면 합쳐요. 화면을 닫아도 돼요.':'곧 시작해요.'),button('cancel','합치지 않기',key));setTimeout(function(){look(li)},5000);return}
 if(d.status==='working'){box.append(make('p','두 글을 읽고 합치는 중이에요. 몇 분 걸려요. 화면을 닫아도 돼요.'));setTimeout(function(){look(li)},5000);return}
 if(d.status==='failed'){box.append(make('p',d.message));return}
 if(d.status!=='ready')return;
@@ -354,6 +356,14 @@ box.append(more,button('apply','이대로 합치기',key,'',true),button('cancel
 async function look(li){try{const r=await fetch('/api/librarian/draft?key='+encodeURIComponent(li.dataset.pair));const d=await r.json();if(r.ok)show(li,d.draft);else setTimeout(function(){look(li)},15000)}
 catch(err){setTimeout(function(){look(li)},15000)}}
 document.querySelectorAll('li[data-pair]').forEach(look);
+const every=document.getElementById('all');
+if(every)every.addEventListener('click',async function(){
+const out=document.getElementById('allsay');let n=0,stop='';every.disabled=true;out.textContent='';
+for(const li of document.querySelectorAll('li[data-pair]')){
+const ask=li.querySelector('.ask');if(!ask||ask.hidden)continue;
+try{const r=await fetch('/api/librarian/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'merge',key:li.dataset.pair})});
+const d=await r.json();if(!d.ok){stop=d.error;break}n++;say(li,'');look(li)}catch(err){stop='연결이 안 돼요. 다시 눌러 주세요';break}}
+every.disabled=false;out.textContent=((n?n+'쌍을 차례대로 합칠게요. 화면을 닫아도 돼요. ':'')+stop)||'더 만들 것이 없어요'});
 document.addEventListener('click',async function(ev){
 const b=ev.target.closest('button[data-act]');if(!b)return;
 const act=b.dataset.act,key=b.dataset.key,slug=b.dataset.slug,li=b.closest('li'),all=li.querySelectorAll('button');
@@ -362,7 +372,7 @@ let msg='연결이 안 돼요. 다시 눌러 주세요',ok=false;
 try{const r=await fetch('/api/librarian/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:act,key:key,slug:slug})});
 const d=await r.json();ok=!!d.ok;msg=d.message||d.error||msg}catch(err){}
 all.forEach(function(x){x.disabled=false});
-if(ok&&act==='merge'){say(li,'');show(li,{status:'working'});return}
+if(ok&&act==='merge'){say(li,'');look(li);return}
 if(ok&&act==='cancel'){say(li,msg);show(li,{status:'none'});return}
 say(li,msg);if(!ok)return;
 li.querySelectorAll('.ask,.draft').forEach(function(x){x.remove()});li.querySelectorAll('button').forEach(function(x){x.remove()});

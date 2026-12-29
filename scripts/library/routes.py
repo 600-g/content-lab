@@ -189,7 +189,7 @@ def register_library_routes(
     @app.get("/api/librarian/draft")
     def librarian_draft():
         from scripts.library import merge_draft as md
-        keys = ("status", "message", "md", "from_a", "from_b", "dropped")
+        keys = ("status", "message", "ahead", "md", "from_a", "from_b", "dropped")
         d = md.read(request.args.get("key", ""))
         return jsonify({"ok": True, "draft": {k: d[k] for k in keys if k in d}})
 

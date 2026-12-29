@@ -4,6 +4,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -178,12 +180,47 @@ class MergeDraftTest(unittest.TestCase):
         self.assertEqual(self.daily(3, vec)[0]["new"], 0)
         self.assertEqual(len(self.calls), 1)
 
-    def test_bad_keys_and_one_at_a_time(self):
+    def test_bad_keys(self):
         for key in ("a-one", "a-one|a-one", "../x|a-one", "a-one|none", ""):
             self.assertFalse(self.start(key=key)[0], key)
-        with md._RUN:
-            self.assertFalse(self.start()[0])
         self.assertEqual(self.calls, [])
+
+    def test_many_run_in_order_one_at_a_time(self):
+        for s in ("c-x", "d-x", "e-x"):
+            self.put(s)
+        opts = dict(mirror_dir=self.mirror, draft_dir=self.drafts)
+        keys = [KEY, "c-x|d-x", "d-x|e-x"]
+        gate, seen, running = threading.Event(), [], []
+
+        def slow(prompt, **k):
+            running.append(1)
+            self.assertEqual(len(running), 1)       # 동시에 둘이 돌지 않는다
+            gate.wait(5)
+            seen.append(prompt.split("[A]\n---\nname: ")[1].split("\n")[0])
+            running.pop()
+            return None
+        for k in keys + [KEY]:                       # 같은 것을 또 눌러도 한 번
+            self.assertTrue(md.start(k, state_path=self.state, call=slow, **opts)[0])
+        for _ in range(100):
+            if md.read(KEY, **opts)["status"] == "working":
+                break
+            time.sleep(0.02)
+        self.assertEqual(md.read(KEY, **opts)["status"], "working")
+        self.assertEqual(md.read(keys[2], **opts), {"status": "waiting", "ahead": 2})
+        self.assertFalse(md.cancel(KEY, state_path=self.state, **opts)[0])
+        self.assertTrue(md.cancel(keys[2], state_path=self.state, **opts)[0])
+        self.assertEqual(md.read(keys[2], **opts)["status"], "none")
+        self.assertEqual(lb._read(self.state, {})["merges"]["n"], 2)
+        gate.set()
+        md._drain()
+        self.assertEqual(seen, ["a-one", "c-x"])
+        self.assertEqual(md._QUEUE, [])
+
+    def test_waiting_after_restart_can_be_pressed_again(self):
+        lb._write(md._path(KEY, self.drafts), {"key": KEY, "status": "waiting", "digests": []})
+        self.assertEqual(self.read()["status"], "failed")
+        self.assertTrue(self.start()[0])
+        self.assertEqual(self.read()["status"], "ready")
 
     def test_routes_and_page_words(self):
         app = Flask(__name__)

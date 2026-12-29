@@ -2,7 +2,7 @@
 
 순서: 사람이 [하나로 합치기] → Claude 가 두 글을 읽고 새 글을 **초안으로만** 씀 → 사람이 보고 [이대로 합치기].
 초안을 만드는 동안 스킬은 하나도 바뀌지 않는다. 합친 뒤 원래 두 글은 안 쓰는 스킬·백업에 남고 [되돌리기]로 돌아간다.
-예산: 누를 때마다 Claude 한 번(추정 3~6만 토큰), 한 번에 하나씩, 하루 5번까지.
+예산: 누를 때마다 Claude 한 번(추정 3~6만 토큰), 하루 5번까지. 여러 개를 누르면 줄을 세워 하나씩 한다.
 하루 한 번(daily, 사용자 12-30: "모아온 스킬이 있으면 하루 단위로만"): 새 스킬이 들어온 날에만 그 스킬과 비슷한 것을 찾아
 초안을 최대 2개 미리 써 두고 알림 한 건. 새 스킬이 없으면 아무것도 안 한다. 반영은 언제나 사람이 누를 때만.
 """
@@ -31,6 +31,8 @@ TIMEOUT = 600
 STALE_SECONDS = TIMEOUT + 120      # 서버가 도중에 재시작하면 "쓰는 중"이 남는다
 MIN_RATIO = 0.5                    # 큰 쪽 글의 절반도 안 되면 추린 게 아니라 잃은 것으로 본다
 _RUN = threading.Lock()            # Claude 는 한 번에 하나
+_QLOCK = threading.RLock()
+_QUEUE: list[dict] = []            # 맨 앞이 지금 하는 것
 
 SCHEMA: dict = {
     "type": "object",
@@ -57,9 +59,17 @@ def _pair(key: str, mirror_dir: Path | str) -> Optional[list]:
 
 
 def read(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR) -> dict:
-    """화면이 읽는 초안 상태: none · working · ready · failed. 그 사이 원본이 바뀐 초안은 없는 것으로 친다."""
+    """화면이 읽는 초안 상태: none · waiting(ahead) · working · ready · failed. 그 사이 원본이 바뀐 초안은 없는 것으로 친다."""
     docs = _pair(key, mirror_dir)
     d = lb._read(_path(key, draft_dir), {}) if docs else {}
+    if d.get("status") == "waiting":
+        with _QLOCK:
+            ahead = next((i for i, j in enumerate(_QUEUE) if j["key"] == key), None)
+        if ahead is not None:
+            return {"status": "waiting", "ahead": ahead}
+        d = lb._read(_path(key, draft_dir), {})       # 그 사이 끝났을 수 있다
+        if d.get("status") == "waiting":
+            return {"status": "failed", "message": "스킬박스가 다시 켜지면서 멈췄어요. 다시 눌러 주세요"}
     if not docs or d.get("digests") != [x.digest for x in docs]:
         return {"status": "none"}
     if d.get("status") == "working" and time.time() - float(d.get("at") or 0) > STALE_SECONDS:
@@ -111,44 +121,69 @@ def _make(key: str, docs: list, *, call: Callable[..., Optional[str]], draft_dir
 def start(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR,
           state_path: Path | str = lb.STATE_PATH, call: Optional[Callable[..., Optional[str]]] = None,
           background: bool = True) -> tuple[bool, str]:
+    """줄에 세운다. 여러 개를 눌러도 되고, 누른 차례대로 하나씩 처리한다(서버가 다시 켜지면 줄은 비워진다)."""
     call = call or cu.claude_cli.call_claude_json
     docs = _pair(key, mirror_dir)
     if not docs:
         return False, "이미 없는 스킬이에요. 화면을 새로 열어 주세요"
-    if not _RUN.acquire(blocking=False):
-        return False, "다른 글을 합치는 중이에요. 끝난 뒤에 눌러 주세요"
-    try:
-        today = _dt.date.today().isoformat()
-        with lb._LOCK:
-            state = lb._read(state_path, {})
-            used = state.get("merges") or {}
-            n = int(used.get("n") or 0) if used.get("date") == today else 0
-            if n >= DAILY_MAX:
-                _RUN.release()
-                return False, f"오늘은 {DAILY_MAX}번 다 썼어요. 내일 다시 눌러 주세요"
-            lb._write(state_path, {**state, "merges": {"date": today, "n": n + 1}})
-        path = _path(key, draft_dir)
-        lb._write(path, {"key": key, "status": "working", "at": time.time(), "digests": [d.digest for d in docs]})
-    except Exception:
-        _RUN.release()
-        raise
+    path = _path(key, draft_dir)
 
     def work() -> None:
+        now = _pair(key, mirror_dir)          # 기다리는 동안 앞의 합치기로 글이 바뀌었을 수 있다
+        if not now:
+            lb._write(path, {"key": key, "status": "none"})
+            return
+        lb._write(path, {"key": key, "status": "working", "at": time.time(), "digests": [d.digest for d in now]})
         try:
-            try:
-                out = _make(key, docs, call=call, draft_dir=draft_dir)
-            except Exception:  # noqa: BLE001
-                logger.exception("합친 초안 실패 %s", key)
-                out = {"key": key, "status": "failed", "at": time.time(), "digests": [d.digest for d in docs],
-                       "message": "합치다가 문제가 생겼어요. 스킬은 그대로예요"}
-            lb._write(path, out)
-        finally:
-            _RUN.release()
+            out = _make(key, now, call=call, draft_dir=draft_dir)
+        except Exception:  # noqa: BLE001
+            logger.exception("합친 초안 실패 %s", key)
+            out = {"key": key, "status": "failed", "at": time.time(), "digests": [d.digest for d in now],
+                   "message": "합치다가 문제가 생겼어요. 스킬은 그대로예요"}
+        lb._write(path, out)
+
+    with _QLOCK:
+        if not any(j["key"] == key for j in _QUEUE):
+            if not _count(state_path, 1):
+                return False, f"오늘은 {DAILY_MAX}번 다 썼어요. 내일 다시 눌러 주세요"
+            lb._write(path, {"key": key, "status": "waiting", "at": time.time(), "digests": [d.digest for d in docs]})
+            _QUEUE.append({"key": key, "work": work, "on": False})
     if background:
-        threading.Thread(target=work, daemon=True, name="librarian-merge").start()
+        threading.Thread(target=_drain, daemon=True, name="librarian-merge").start()
     else:
-        work()
-    return True, "두 글을 읽고 있어요. 몇 분 걸려요"
+        _drain()
+    return True, "차례대로 합칠게요. 하나에 몇 분 걸려요"
+
+
+def _count(state_path: Path | str, by: int) -> bool:
+    """오늘 쓴 횟수를 더하거나(1) 돌려준다(-1). 하루 한도를 넘으면 False."""
+    today = _dt.date.today().isoformat()
+    with lb._LOCK:
+        state = lb._read(state_path, {})
+        used = state.get("merges") or {}
+        n = (int(used.get("n") or 0) if used.get("date") == today else 0) + by
+        if n > DAILY_MAX:
+            return False
+        lb._write(state_path, {**state, "merges": {"date": today, "n": max(n, 0)}})
+        return True
+
+
+def _drain() -> None:
+    """줄이 빌 때까지 하나씩. 이미 도는 것이 있으면 끝나기를 기다렸다가 남은 것을 본다."""
+    with _RUN:
+        while True:
+            with _QLOCK:
+                if not _QUEUE:
+                    return
+                job = _QUEUE[0]
+                job["on"] = True
+            try:
+                job["work"]()
+            except Exception:  # noqa: BLE001 — 하나가 잘못돼도 뒤의 것은 계속
+                logger.exception("합치기 줄 처리 실패 %s", job["key"])
+            finally:
+                with _QLOCK:
+                    _QUEUE.remove(job)
 
 
 def daily(*, now: Optional[_dt.datetime] = None, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR,
@@ -199,10 +234,18 @@ def daily(*, now: Optional[_dt.datetime] = None, mirror_dir: Path | str = cu.MIR
     return {"new": len(fresh), "found": len(pairs), "drafts": ready}
 
 
-def cancel(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR) -> tuple[bool, str]:
+def cancel(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR,
+           state_path: Path | str = lb.STATE_PATH) -> tuple[bool, str]:
     if not _pair(key, mirror_dir):
         return False, "이미 없는 스킬이에요. 화면을 새로 열어 주세요"
-    lb._write(_path(key, draft_dir), {"key": key, "status": "none"})
+    with _QLOCK:
+        job = next((j for j in _QUEUE if j["key"] == key), None)
+        if job and job["on"]:
+            return False, "벌써 합치는 중이에요. 끝나면 정할 수 있어요"
+        if job:
+            _QUEUE.remove(job)
+            _count(state_path, -1)       # 아직 AI 를 쓰지 않았다
+        lb._write(_path(key, draft_dir), {"key": key, "status": "none"})
     return True, "합치지 않았어요"
 
 
