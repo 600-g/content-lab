@@ -182,7 +182,7 @@ def suggest(previous: Optional[dict] = None, *, mirror_dir: Path | str = cu.MIRR
         if len(picks) < SUGGEST and d.category not in {x.category for x in picks} and told.get(d.slug, "") == told.get(pool[0].slug, ""):
             picks.append(d)
     picks += [d for d in pool if d not in picks][:SUGGEST - len(picks)]
-    return {"suggest": [{"slug": d.slug, "title": d.title, "reason": d.description[:200]} for d in picks],
+    return {"suggest": [{"slug": d.slug, "title": d.title, "reason": d.description.replace("**", "").replace("`", "")[:200]} for d in picks],
             "unused": [{"slug": d.slug, "title": d.title} for d in sorted(unused, key=lambda d: d.title)],
             "suggested": {**told, **{d.slug: today.isoformat() for d in picks}}}
 
