@@ -643,6 +643,11 @@ register_auth(app, pin_ok=_pin_ok)
 _load_jobs()
 _worker_thread = threading.Thread(target=_worker_loop, daemon=True, name="job-worker")
 _worker_thread.start()
+try:
+    from scripts.library import librarian
+    librarian.start()   # 새 스킬 알림 — 5분마다 폴더만 본다(AI 안 씀)
+except Exception as _lbr_err:  # noqa: BLE001
+    log.warning("사서 시작 실패 — 새 스킬 알림 꺼짐: %s", _lbr_err)
 _requeue_pending()
 
 if __name__ == "__main__":

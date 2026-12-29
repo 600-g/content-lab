@@ -491,6 +491,7 @@ def run(
     sleep_seconds: float = 0.0,
     today: Optional[str] = None,
     embed: bool = True,
+    held: set[str] | frozenset[str] = frozenset(),
 ) -> dict:
     """판정 → (apply 면) refresh/archive 적용. 보고 dict 반환. state 는 제자리 갱신(판정된 것만)."""
     day = today or _dt.date.today().isoformat()
@@ -524,6 +525,8 @@ def run(
     for slug, j in judgements.items():
         d = by_slug[slug]
         if j["verdict"] == "archive":
+            if slug in held:   # 사람이 그대로 두라고 한 것
+                continue
             if n_arch >= max_archive:
                 report["review"].append({"slug": slug, "title": d.title, "reason": f"archive 상한({max_archive}) 초과 — 다음 회차"})
                 continue
@@ -714,14 +717,14 @@ def main(argv: list[str] | None = None) -> int:
     if not due:
         print("판정할 스킬 없음 (전부 쿨다운 안)")
         _maybe_category_pass(args)
-        _maybe_watch(args)
+        _maybe_librarian(args, {}, _maybe_watch(args))
         return 0
     day = _dt.date.today().isoformat()
     backup_dir = PROJECT_ROOT / "logs" / f"backup_curate_{day.replace('-', '')}" if args.apply else None
     report = run(
         due, apply=args.apply, state=state, reference=load_reference(args.reference),
         backup_dir=backup_dir, batch_size=args.batch_size, max_archive=args.max_archive,
-        max_refresh=args.max_refresh, sleep_seconds=args.sleep, today=day,
+        max_refresh=args.max_refresh, sleep_seconds=args.sleep, today=day, held=_held(due),
     )
     save_state(state, args.state)
     write_report(report, args.report)
@@ -734,10 +737,11 @@ def main(argv: list[str] | None = None) -> int:
     for r in report["failed"]:
         print(f"  ❌ {r['stage']} {r['slug']} — {r['error'][:120]}")
     print("\n" + summarize(report))
-    if not args.no_push:
+    if not args.no_push and args.only:   # 전체 실행은 사서 주간 보고 한 건으로 알린다
         notify(report)
     _maybe_category_pass(args)
-    _maybe_watch(args)
+    if not _maybe_librarian(args, report, _maybe_watch(args)) and not args.no_push and not args.only:
+        notify(report)   # 사서 보고가 실패하면 예전 알림이라도
     return 0
 
 
@@ -769,15 +773,41 @@ def _maybe_category_pass(args) -> None:
         logger.error("카테고리 점검 실패: %s", e)
 
 
-def _maybe_watch(args) -> None:
+def _maybe_watch(args) -> Optional[dict]:
     """새 자료 알림 (2026-12-28, 사용자 승인) — 매주 전체 실행 끝에 이어서. 무료 로컬 모델만, 등록은 하지 않는다."""
     if not args.apply or args.only or args.no_watch:
-        return
+        return None
     try:
         from scripts.library import watch
-        print("새 자료: " + watch.summarize(watch.run_and_save()))
+        found = watch.run_and_save(push=False)
+        print("새 자료: " + watch.summarize(found))
+        return found
     except Exception as e:  # noqa: BLE001 — 큐레이션 결과는 이미 저장됐다, 여기 실패로 잡을 죽이지 않는다
         logger.error("새 자료 확인 실패: %s", e)
+        return None
+
+
+def _held(docs: list[SkillDoc]) -> set[str]:
+    try:
+        from scripts.library import librarian
+        return librarian.held(docs)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("그대로 두기 목록을 못 읽음: %s", e)
+        return set()
+
+
+def _maybe_librarian(args, report: dict, found: Optional[dict]) -> bool:
+    """사서 주간 보고 (2026-12-30) — 최신화·보관·새 후보를 한 건으로. 보고를 남겼으면 True."""
+    if not args.apply or args.only:
+        return False
+    try:
+        from scripts.library import librarian
+        done = librarian.weekly(report, {} if args.no_watch else found, notify=not args.no_push)
+        print(f"사서 보고: 겹침 {len(done['same'])}쌍 · 비교 값 채움 {done['filled']}건")
+        return True
+    except Exception as e:  # noqa: BLE001 — 큐레이션 결과는 이미 저장됐다
+        logger.error("사서 보고 실패: %s", e)
+        return False
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@
   GET /api/library/stats
   GET /api/library/archive           (v5.6 큐레이션이 보관한 스킬 메타 — skills_archive/)
   GET /catalog, /catalog.html        (인덱스 버전 키 캐시 + ETag)
+  GET /librarian · POST /api/librarian/act (사서 주간 보고·확인 목록 — 관리자만, scripts.library.librarian)
+  GET /api/library/librarian         (사서 요약 — 두근컴퍼니가 읽는다)
   GET /watch                         (새 스킬 후보 — 관리자만, scripts.library.watch)
   GET /archive                       (보관함 게시판 — 같은 템플릿, 검색만 로컬)
 """
@@ -161,6 +163,31 @@ def register_library_routes(
         resp = Response(html_text, mimetype="text/html")
         resp.headers["Cache-Control"] = "no-cache"
         return resp
+
+    @app.get("/librarian")
+    def librarian_page():
+        """사서 — 주간 보고와 확인 목록. /watch 처럼 관리자만 열린다."""
+        from scripts.library import librarian
+        latest = librarian.load_latest()
+        resp = Response(librarian.render_page(latest, librarian.todo(latest)), mimetype="text/html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    # 쓰기 경로는 /api/library/ 밖에 둔다 — 그 아래는 일반 사용자에게도 열린다
+    @app.post("/api/librarian/act")
+    def librarian_act():
+        from scripts.library import librarian
+        d = request.get_json(silent=True)   # JSON 만 받는다(다른 사이트의 폼 전송 차단)
+        if not isinstance(d, dict):
+            return _json_error("요청을 읽지 못했어요", 400)
+        ok, message = librarian.act(str(d.get("action") or ""), str(d.get("key") or ""), str(d.get("slug") or ""))
+        return (jsonify({"ok": True, "message": message}), 200) if ok else _json_error(message, 400)
+
+    @app.get("/api/library/librarian")
+    def librarian_brief():
+        from scripts.library import librarian
+        latest = librarian.load_latest()
+        return jsonify(librarian.brief(latest, len(librarian.todo(latest))))
 
     @app.get("/watch")
     def watch_page():

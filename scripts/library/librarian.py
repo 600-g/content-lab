@@ -1,0 +1,346 @@
+"""스킬박스 사서 (2026-12-30, 사용자 요청 "도서관에 서기가 필요하다").
+
+하는 일
+  1) 새로 들어온 스킬 알림 — 웹 등록은 app.py 가 이미 알리므로, 그 밖의 길(명령줄 수집·폴더에 직접 만든 것)만. AI 안 씀.
+  2) 주간 보고 한 건 — 월요일 curate(최신화·보관) + watch(새 후보) 결과를 모아 푸시도 하나로. 빠진 겹침 비교 값도 채운다.
+  3) 확인 목록(/librarian, 관리자만) — 애매해서 쌓인 것·서로 겹쳐 보이는 것. 사람이 [그대로 두기]·[보관]·[되돌리기]를 누른다.
+안 하는 일: 스킬 합치기·지우기. 보관은 skills_archive/ 로 옮기는 것이고 언제든 되돌린다.
+
+파일을 나눠 쓴다(서로 덮어쓰지 않게): librarian_state.json = 서버(app.py)만, librarian_latest.json = 주간 작업만.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import html
+import json
+import logging
+import math
+import sys
+import threading
+from operator import mul
+from pathlib import Path
+from typing import Callable, Optional
+
+from scripts.library import curate as cu
+from scripts.library.index import is_valid_slug
+
+logger = logging.getLogger(__name__)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+STATE_PATH = PROJECT_ROOT / "logs" / "librarian_state.json"
+LATEST_PATH = PROJECT_ROOT / "logs" / "librarian_latest.json"
+RECENT_PATH = PROJECT_ROOT / "logs" / "recent.json"
+
+CHECK_SECONDS = 300      # 새 스킬 확인 간격 — 두 번 연속 보여야 알린다(등록 작업이 쓰는 중일 수 있다)
+SAME_SCORE = 0.9         # 이 이상 비슷하면 "겹쳐 보여요"
+MAX_SAME = 20
+MAX_FILL = 10            # 한 주에 채우는 비교 값(무료 임베딩 호출) 상한
+NEW_DAYS = 7
+
+_LOCK = threading.RLock()
+
+
+def _read(path: Path | str, default):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return data if isinstance(data, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def _write(path: Path | str, data) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(p)
+
+
+# ── 1) 새 스킬 알림 ─────────────────────────────────────────────
+
+def check_new(*, mirror_dir: Path | str = cu.MIRROR_DIR, state_path: Path | str = STATE_PATH,
+              recent_path: Path | str = RECENT_PATH, push: Optional[Callable[..., int]] = None) -> list[str]:
+    """새로 보인 스킬 중 아직 알리지 않은 것을 한 번 알린다. 처음 실행은 지금 있는 것을 기준으로 적기만 한다."""
+    with _LOCK:
+        now = {p.parent.name for p in Path(mirror_dir).glob("*/SKILL.md")}
+        state = _read(state_path, {})
+        if not isinstance(state.get("known"), list):
+            _write(state_path, {**state, "known": sorted(now), "pending": []})
+            return []
+        known, waiting = set(state["known"]), set(state.get("pending") or [])
+        fresh = now - known
+        ready, pending = fresh & waiting, fresh - waiting
+        if not ready and pending == waiting:
+            return []
+        told = {r.get("skill_name") for r in _read(recent_path, []) if isinstance(r, dict)}
+        # known 에서 빼지 않는다 — 보관했다 되돌린 스킬을 새것으로 다시 알리지 않게
+        _write(state_path, {**state, "known": sorted(known | ready), "pending": sorted(pending)})
+    out = sorted(ready - told)
+    if out:
+        titles = [cu.load_skill(Path(mirror_dir) / s / "SKILL.md").title for s in out]
+        body = titles[0] if len(out) == 1 else f"{titles[0]} 외 {len(out) - 1}개"
+        try:
+            if push is None:
+                from scripts.push import send_push as push
+            push("새 스킬이 들어왔어요", body[:120], url=f"/skill/{out[0]}" if len(out) == 1 else "/catalog", tag="skill-new")
+        except Exception as e:  # noqa: BLE001 — 알림 실패로 확인이 멈추지 않게
+            logger.warning("새 스킬 알림 실패: %s", e)
+    return out
+
+
+def start(interval: float = CHECK_SECONDS) -> threading.Thread:
+    """서버 안에서 도는 확인. 켜지고 나서 첫 간격이 지난 뒤부터 본다."""
+    stop = threading.Event()
+
+    def loop() -> None:
+        while not stop.wait(interval):
+            try:
+                check_new()
+            except Exception:  # noqa: BLE001
+                logger.exception("새 스킬 확인 실패")
+    t = threading.Thread(target=loop, daemon=True, name="librarian")
+    t.stop = stop  # type: ignore[attr-defined]
+    t.start()
+    return t
+
+
+# ── 2) 주간 보고 ────────────────────────────────────────────────
+
+def same_pairs(vectors: dict[str, dict], slugs: set[str], least: float = SAME_SCORE, limit: int = MAX_SAME) -> list[dict]:
+    """저장된 비교 값끼리만 견준다(모델 호출 0)."""
+    rows = []
+    for s in sorted(slugs):
+        v = (vectors.get(s) or {}).get("vec")
+        n = math.sqrt(sum(map(mul, v, v))) if v else 0
+        if n:
+            rows.append((s, [x / n for x in v]))
+    out = []
+    for i, (a, va) in enumerate(rows):
+        for b, vb in rows[i + 1:]:
+            if len(va) == len(vb):
+                score = sum(map(mul, va, vb))
+                if score >= least:
+                    out.append({"a": a, "b": b, "score": round(score, 3)})
+    return sorted(out, key=lambda p: -p["score"])[:limit]
+
+
+def build(curate_report: Optional[dict] = None, watch_report: Optional[dict] = None, *,
+          mirror_dir: Path | str = cu.MIRROR_DIR, vectors: Optional[Callable[[], dict]] = None,
+          fill: Optional[Callable[[str, str], None]] = None, today: Optional[_dt.date] = None) -> dict:
+    today = today or _dt.date.today()
+    docs = {d.slug: d for d in cu.load_all(mirror_dir)}
+    if vectors is None:
+        from scripts.analyzer import embedder
+        vectors = embedder.all_cached
+    vecs = vectors()
+    missing = [s for s in sorted(docs) if not (vecs.get(s) or {}).get("vec")]
+    if fill and missing:
+        for s in missing[:MAX_FILL]:
+            fill(s, docs[s].text)
+        vecs = vectors()
+    since = (today - _dt.timedelta(days=NEW_DAYS)).isoformat()
+    cr, sk = curate_report or {}, (watch_report or {}).get("skills") or {}
+    pick = lambda rows: [{"slug": r["slug"], "title": r.get("title") or r["slug"], "reason": str(r.get("reason") or "")[:200]}  # noqa: E731
+                         for r in rows or [] if not r.get("dry_run")]
+    return {
+        "date": today.isoformat(), "total": len(docs),
+        "new": [{"slug": d.slug, "title": d.title} for d in docs.values() if d.created > since],
+        "refreshed": pick(cr.get("refreshed")), "archived": pick(cr.get("archived")),
+        "failed": len(cr.get("failed") or []) + len(cr.get("unjudged") or []),
+        "watch_error": bool(sk.get("error")) or (curate_report is not None and watch_report is None),
+        "filled": sum(1 for s in missing if (vecs.get(s) or {}).get("vec")),
+        "same": same_pairs(vecs, set(docs)),
+        "picks": len(sk.get("picks") or []) + len((watch_report or {}).get("picks") or []),
+    }
+
+
+def _digests(docs: dict, *slugs: str) -> str:
+    return "+".join(docs[s].digest for s in slugs)
+
+
+def _keep(state_path: Path | str, key: str, digest: str) -> None:
+    state = _read(state_path, {})
+    _write(state_path, {**state, "keep": {**(state.get("keep") or {}), key: digest}})
+
+
+def held(docs: list, state_path: Path | str = STATE_PATH) -> set[str]:
+    """사람이 그대로 두라고 했거나 되살린 스킬(본문이 그때 그대로인 것) — 주간 작업이 보관하지 않는다."""
+    keep = _read(state_path, {}).get("keep") or {}
+    return {d.slug for d in docs if keep.get(d.slug) == d.digest}
+
+
+def todo(latest: Optional[dict], *, mirror_dir: Path | str = cu.MIRROR_DIR, state_path: Path | str = STATE_PATH,
+         curate_state: Path | str = cu.STATE_PATH) -> list[dict]:
+    """사람이 볼 것. 「그대로 두기」한 것은 본문이 바뀔 때까지 다시 나오지 않는다."""
+    docs = {d.slug: d for d in cu.load_all(mirror_dir)}
+    keep = _read(state_path, {}).get("keep") or {}
+    out = []
+    for p in (latest or {}).get("same") or []:
+        a, b = p["a"], p["b"]
+        if a in docs and b in docs and keep.get(f"{a}|{b}") != _digests(docs, a, b):
+            out.append({"key": f"{a}|{b}", "kind": "same", "score": p["score"],
+                        "skills": [{"slug": s, "title": docs[s].title} for s in (a, b)],
+                        "reason": "서로 많이 비슷해요. 둘 다 필요한지 봐 주세요."})
+    for slug, st in sorted((cu.load_state(curate_state).get("skills") or {}).items()):
+        if st.get("verdict") == "review" and slug in docs and st.get("hash") == docs[slug].digest \
+                and keep.get(slug) != _digests(docs, slug):
+            out.append({"key": slug, "kind": "review", "skills": [{"slug": slug, "title": docs[slug].title}],
+                        "reason": str(st.get("reason") or "")})
+    return out
+
+
+def summarize(report: dict, waiting: int) -> str:
+    parts = [f"{label} {len(report[k])}개" for k, label in (("new", "새로 들어옴"), ("refreshed", "최신화"), ("archived", "보관")) if report[k]]
+    if report["picks"]:
+        parts.append(f"새 후보 {report['picks']}개")
+    if waiting:
+        parts.append(f"확인해 주세요 {waiting}개")
+    if report["failed"]:
+        parts.append(f"못 한 것 {report['failed']}개")
+    if report["watch_error"]:
+        parts.append("새 후보 찾기 실패")
+    return " · ".join(parts) or "이번 주에는 바뀐 것이 없어요"
+
+
+def weekly(curate_report: Optional[dict], watch_report: Optional[dict], *, push: Optional[Callable[..., int]] = None,
+           notify: bool = True, latest_path: Path | str = LATEST_PATH) -> dict:
+    """curate --apply 전체 실행의 맨 끝. 저장이 먼저, 알림은 나중(알림이 실패해도 보고는 남는다)."""
+    report = build(curate_report, watch_report, fill=cu._reembed)
+    _write(latest_path, report)
+    if notify:
+        try:
+            if push is None:
+                from scripts.push import send_push as push
+            push("사서 주간 보고", summarize(report, len(todo(report))), url="/librarian", tag="librarian")
+        except Exception as e:  # noqa: BLE001
+            logger.warning("주간 보고 알림 실패: %s", e)
+    return report
+
+
+# ── 3) 확인 목록에서 누른 것 ────────────────────────────────────
+
+def act(action: str, key: str, slug: str = "", *, mirror_dir: Path | str = cu.MIRROR_DIR,
+        archive_dir: Path | str = cu.ARCHIVE_DIR, global_dir: Path | str | None = None,
+        state_path: Path | str = STATE_PATH, backup_root: Path | str = PROJECT_ROOT / "logs",
+        embed: bool = True) -> tuple[bool, str]:
+    """keep = 그대로 두기, archive = 보관(백업 뒤 옮김), restore = 되돌리기. (성공, 사람에게 보일 말)"""
+    slugs = [s for s in ([slug] if action in ("archive", "restore") else key.split("|"))]
+    if not 1 <= len(slugs) <= 2 or not all(isinstance(s, str) and is_valid_slug(s) for s in slugs):
+        return False, "스킬 이름이 올바르지 않아요"
+    with _LOCK:
+        if action == "restore":
+            res = cu.restore_skill(slugs[0], mirror_dir=mirror_dir, archive_dir=archive_dir, global_dir=global_dir)
+            if not res.get("ok"):
+                return False, "되돌리지 못했어요. 이미 되돌렸거나 보관함에 없어요"
+            doc = cu.load_skill(Path(mirror_dir) / slugs[0] / "SKILL.md")
+            if embed:
+                cu._reembed(doc.slug, doc.text)
+            _keep(state_path, doc.slug, doc.digest)   # 사람이 되살린 것을 다음 주에 다시 보관하지 않게
+            return True, "되돌렸어요"
+        paths = [Path(mirror_dir) / s / "SKILL.md" for s in slugs]
+        if not all(p.exists() for p in paths):
+            return False, "이미 없는 스킬이에요. 화면을 새로 열어 주세요"
+        docs = {s: cu.load_skill(p) for s, p in zip(slugs, paths)}
+        if action == "keep":
+            _keep(state_path, key, _digests(docs, *slugs))
+            return True, "그대로 둘게요"
+        if action == "archive":
+            if (Path(archive_dir) / slugs[0]).exists():   # archive_skill 은 같은 이름을 덮어쓴다 — 사람이 볼 때까지 멈춘다
+                return False, "보관함에 같은 이름이 이미 있어서 멈췄어요"
+            day = _dt.date.today().strftime("%Y%m%d")
+            cu.archive_skill(docs[slugs[0]], "사서 확인 목록에서 직접 보관", archive_dir=archive_dir, global_dir=global_dir,
+                             backup_dir=Path(backup_root) / f"backup_librarian_{day}")
+            if embed:
+                cu._unembed(slugs[0])
+            return True, "보관했어요"
+    return False, "모르는 동작이에요"
+
+
+# ── 화면 (/librarian) ───────────────────────────────────────────
+
+def load_latest(path: Path | str = LATEST_PATH) -> Optional[dict]:
+    return _read(path, {}) or None
+
+
+def brief(latest: Optional[dict], waiting: int) -> dict:
+    """다른 화면(두근컴퍼니)이 읽는 요약. 스킬 제목까지만."""
+    if not latest:
+        return {"ok": True, "date": None, "todo": waiting}
+    names = lambda k: [r["title"] for r in latest[k]][:20]  # noqa: E731
+    return {"ok": True, "date": latest["date"], "total": latest["total"], "new": names("new"), "refreshed": names("refreshed"),
+            "archived": names("archived"), "picks": latest["picks"], "failed": latest["failed"], "todo": waiting}
+
+
+def render_page(latest: Optional[dict], items: list[dict]) -> str:
+    e = lambda s: html.escape(str(s or ""), quote=True)  # noqa: E731
+    link = lambda s, base="/skill/": f'<a href="{base}{e(s["slug"])}">{e(s["title"])}</a>'  # noqa: E731
+    btn = lambda act_, key, slug, label: (f'<button type="button" data-act="{act_}" data-key="{e(key)}" data-slug="{e(slug)}">'  # noqa: E731
+                                          f'{e(label)}</button>')
+
+    def card(it: dict) -> str:
+        two = it["kind"] == "same"
+        names = "".join(f"<div>{link(s)}</div>" for s in it["skills"])
+        away = "".join(btn("archive", it["key"], s["slug"], (("위" if i == 0 else "아래") + "만 보관") if two else "보관")
+                       for i, s in enumerate(it["skills"]))
+        why = f"<p>{e(it['reason'])}</p>" if two else f"<details><summary>왜 물어보나요?</summary><p>{e(it['reason'])}</p></details>"
+        return f"<li>{names}{why}{btn('keep', it['key'], '', '둘 다 두기' if two else '그대로 두기')}{away}</li>"
+
+    def part(title: str, rows: list[dict], row: Callable[[dict], str]) -> str:
+        return f"<details><summary>{title} {len(rows)}개</summary><ul>{''.join(row(r) for r in rows)}</ul></details>" if rows else ""
+    head = "아직 주간 보고가 없어요. 월요일 새벽에 처음 써요."
+    done = ""
+    if latest:
+        head = f"{e(latest['date'])} · 스킬 {int(latest['total'])}개 · {e(summarize(latest, len(items)))}"
+        done = (part("새로 들어옴", latest["new"], lambda r: f"<li>{link(r)}</li>")
+                + part("최신화", latest["refreshed"], lambda r: f"<li>{link(r)}</li>")
+                + part("보관", latest["archived"], lambda r: f"<li>{link(r, '/archive#')}<p>{e(r['reason'])}</p>{btn('restore', '', r['slug'], '되돌리기')}</li>"))
+    same = [i for i in items if i["kind"] == "same"]
+    review = [i for i in items if i["kind"] == "review"]
+    asks = "".join(f"<h2>{t}</h2><ul>{''.join(map(card, rows))}</ul>" for t, rows in
+                   (("겹쳐 보이는 스킬", same), ("오래돼서 애매한 스킬", review)) if rows) or "<p>확인할 것이 없어요.</p>"
+    return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>사서</title>
+<link rel="stylesheet" href="/static/tokens.css"><style>
+body{{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;line-height:1.5}}
+ul{{list-style:none;padding:0}}li{{border:1px solid #8884;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}}
+h2{{font-size:1.1rem;margin:28px 0 0}}summary{{cursor:pointer;min-height:44px;line-height:44px}}
+li a{{font-weight:600;color:inherit}}p{{margin:6px 0}}small{{opacity:.7}}
+button{{margin:10px 8px 0 0;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #8886;font:inherit;cursor:pointer}}
+</style></head><body><a href="/">← 처음으로</a><h1>사서</h1><p>{head}</p>{done}<p><a href="/watch">새 스킬 후보 보기</a></p>{asks}
+<p><small>보관해도 지워지지 않아요. 언제든 되돌릴 수 있어요.</small></p><script>
+document.addEventListener('click',async function(ev){{
+const b=ev.target.closest('button[data-act]');if(!b)return;
+const li=b.closest('li'),all=li.querySelectorAll('button');all.forEach(function(x){{x.disabled=true}});
+let msg='연결이 안 돼요. 다시 눌러 주세요',ok=false;
+try{{const r=await fetch('/api/librarian/act',{{method:'POST',headers:{{'Content-Type':'application/json'}},
+body:JSON.stringify({{action:b.dataset.act,key:b.dataset.key,slug:b.dataset.slug}})}});
+const d=await r.json();ok=!!d.ok;msg=d.message||d.error||msg;}}catch(err){{}}
+let p=li.querySelector('.say');if(!p){{p=document.createElement('p');p.className='say';p.setAttribute('role','status');li.appendChild(p)}}
+p.textContent=msg;
+if(!ok){{all.forEach(function(x){{x.disabled=false}});return}}
+all.forEach(function(x){{x.remove()}});
+if(b.dataset.act==='archive'){{const u=document.createElement('button');u.type='button';u.textContent='되돌리기';
+u.dataset.act='restore';u.dataset.key='';u.dataset.slug=b.dataset.slug;li.appendChild(u)}}
+}});
+</script></body></html>"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="스킬박스 사서 — 지금 상태로 보고를 만든다 (AI 호출 없음, 알림 없음)")
+    ap.add_argument("--apply", action="store_true", help="첫 보고를 저장 (이미 있으면 두지 않고, 기본은 보기만)")
+    args = ap.parse_args(argv)
+    report = build()
+    print(summarize(report, len(todo(report))))
+    for p in report["same"]:
+        print(f"  겹침 {p['score']} {p['a']} ↔ {p['b']}")
+    if args.apply:
+        if LATEST_PATH.exists():
+            print("이미 주간 보고가 있어 그대로 둡니다")
+        else:
+            _write(LATEST_PATH, report)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

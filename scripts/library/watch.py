@@ -354,12 +354,13 @@ def load_history(path: Path | str = HISTORY_PATH, limit: int = 40) -> list[dict]
     return out
 
 
-def run_and_save() -> dict:
-    """매주 curate 끝에서 부른다."""
+def run_and_save(push: bool = True) -> dict:
+    """매주 curate 끝에서 부른다. push=False 면 알림은 사서 주간 보고가 한 번에 보낸다."""
     state = load_state()
     report = run_all(state)
     save(report, state)
-    notify(report)
+    if push:
+        notify(report)
     return report
 
 
