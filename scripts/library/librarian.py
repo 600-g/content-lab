@@ -33,7 +33,7 @@ LATEST_PATH = PROJECT_ROOT / "logs" / "librarian_latest.json"
 RECENT_PATH = PROJECT_ROOT / "logs" / "recent.json"
 
 CHECK_SECONDS = 300      # 새 스킬 확인 간격 — 두 번 연속 보여야 알린다(등록 작업이 쓰는 중일 수 있다)
-SAME_SCORE = 0.9         # 이 이상 비슷하면 "겹쳐 보여요"
+SAME_SCORE = 0.91        # 이 이상 비슷하면 "겹쳐 보여요"
 MAX_SAME = 20
 MAX_FILL = 10            # 한 주에 채우는 비교 값(무료 임베딩 호출) 상한
 NEW_DAYS = 7
