@@ -74,7 +74,8 @@ def build_prompt(keeper: cu.SkillDoc, a: cu.SkillDoc, b: cu.SkillDoc, sources: l
         f"4. frontmatter: name 은 반드시 {keeper.slug}, description·origin·created·grade·category·ai_tools 를 채운다"
         f"(값은 두 글에서, created 는 {keeper.created or '원래 값'}). originals 키는 쓰지 않는다. sources 는 아래를 전부 그대로\n{urls}\n"
         f"5. 본문: `# 제목` → `💡 한 줄` → 큰 소제목(##)은 {', '.join(cs._ALLOWED_H2)} 만\n"
-        "6. '합병됨' 같은 표시를 넣지 않는다\n\n"
+        "6. '합병됨' 같은 표시나 'A 글'·'(A)'·'(B)' 처럼 두 원문을 가리키는 말을 본문에 넣지 않는다\n"
+        "7. from_a·from_b·dropped 는 비개발자가 읽는 쉬운 한 줄. dropped 에는 본문에서 뺀 내용만 적고 등급·난이도·originals 같은 설정값 얘기는 적지 않는다\n\n"
         f"[A]\n{a.text}\n\n[B]\n{b.text}\n"
     )
 
