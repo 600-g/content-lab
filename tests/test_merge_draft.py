@@ -1,6 +1,7 @@
 """scripts.library.merge_draft — 초안 → 사람 확인 → 반영 → 되돌리기 (Claude 호출은 주입, 임시 폴더만)."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import tempfile
 import unittest
@@ -141,6 +142,41 @@ class MergeDraftTest(unittest.TestCase):
             self.assertFalse(self.apply()[0])
         self.assertEqual(self.now(), before)
         self.assertFalse((self.archive / "a-one").exists())
+
+    def daily(self, day, vec, hour=7):
+        pushed = []
+        out = md.daily(now=dt.datetime(2027, 1, day, hour), mirror_dir=self.mirror, draft_dir=self.drafts, state_path=self.state,
+                       vectors=lambda: vec, call=self.good, push=lambda *a, **k: pushed.append(a))
+        return out, pushed
+
+    def test_daily_only_when_new_and_once(self):
+        vec = {"a-one": {"vec": [1.0, 0.0]}, "b-two": {"vec": [1.0, 0.01]}, "c-new": {"vec": [0.0, 1.0]}}
+        zero = {"new": 0, "found": 0, "drafts": 0}
+        self.assertEqual(self.daily(1, vec, hour=3), (None, []))
+        self.assertEqual(self.daily(1, vec), (zero, []))            # 처음은 기준만
+        self.assertEqual(self.daily(1, vec), (None, []))            # 하루 한 번
+        self.assertEqual(self.daily(2, vec), (zero, []))            # 새 스킬 없음
+        self.put("c-new")
+        self.assertEqual(self.daily(3, vec)[0], {"new": 1, "found": 0, "drafts": 0})   # 새것과 상관없는 옛 쌍은 안 건드린다
+        self.assertEqual(self.calls, [])
+
+    def test_daily_prepares_draft_but_changes_nothing(self):
+        b = self.mirror / "b-two" / "SKILL.md"
+        body = b.read_text(encoding="utf-8")
+        b.unlink()
+        vec = {"a-one": {"vec": [1.0, 0.0]}, "b-two": {"vec": [1.0, 0.01]}}
+        self.daily(1, vec)
+        b.write_text(body, encoding="utf-8")
+        before = self.now()
+        out, pushed = self.daily(2, vec)
+        self.assertEqual(out, {"new": 1, "found": 1, "drafts": 1})
+        self.assertEqual(len(pushed), 1)
+        self.assertEqual(self.now(), before)
+        self.assertEqual(self.read()["status"], "ready")
+        self.assertEqual([t["key"] for t in lb.todo(None, mirror_dir=self.mirror, state_path=self.state,
+                                                    curate_state=self.state.parent / "none.json")], [KEY])
+        self.assertEqual(self.daily(3, vec)[0]["new"], 0)
+        self.assertEqual(len(self.calls), 1)
 
     def test_bad_keys_and_one_at_a_time(self):
         for key in ("a-one", "a-one|a-one", "../x|a-one", "a-one|none", ""):

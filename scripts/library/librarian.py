@@ -100,6 +100,11 @@ def start(interval: float = CHECK_SECONDS) -> threading.Thread:
                 check_new()
             except Exception:  # noqa: BLE001
                 logger.exception("새 스킬 확인 실패")
+            try:
+                from scripts.library import merge_draft
+                merge_draft.daily()   # 하루 한 번, 새 스킬이 있을 때만
+            except Exception:  # noqa: BLE001
+                logger.exception("하루 정리 실패")
     t = threading.Thread(target=loop, daemon=True, name="librarian")
     t.stop = stop  # type: ignore[attr-defined]
     t.start()
@@ -175,10 +180,11 @@ def todo(latest: Optional[dict], *, mirror_dir: Path | str = cu.MIRROR_DIR, stat
          curate_state: Path | str = cu.STATE_PATH) -> list[dict]:
     """사람이 볼 것. 「계속 쓰기」한 것은 본문이 바뀔 때까지 다시 나오지 않는다."""
     docs = {d.slug: d for d in cu.load_all(mirror_dir)}
-    keep = _read(state_path, {}).get("keep") or {}
+    state = _read(state_path, {})
+    keep = state.get("keep") or {}
     out = []
-    for p in (latest or {}).get("same") or []:
-        a, b = p["a"], p["b"]
+    pairs = {(p["a"], p["b"]): p for p in ((latest or {}).get("same") or []) + (state.get("same") or [])}
+    for (a, b), p in pairs.items():
         if a in docs and b in docs and keep.get(f"{a}|{b}") != _digests(docs, a, b):
             out.append({"key": f"{a}|{b}", "kind": "same", "score": p["score"],
                         "skills": [{"slug": s, "title": docs[s].title} for s in (a, b)],

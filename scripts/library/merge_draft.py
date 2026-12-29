@@ -2,7 +2,9 @@
 
 순서: 사람이 [하나로 합치기] → Claude 가 두 글을 읽고 새 글을 **초안으로만** 씀 → 사람이 보고 [이대로 합치기].
 초안을 만드는 동안 스킬은 하나도 바뀌지 않는다. 합친 뒤 원래 두 글은 안 쓰는 스킬·백업에 남고 [되돌리기]로 돌아간다.
-예산: 누를 때마다 Claude 한 번(추정 3~6만 토큰), 한 번에 하나씩, 하루 5번까지. 자동으로는 돌지 않는다.
+예산: 누를 때마다 Claude 한 번(추정 3~6만 토큰), 한 번에 하나씩, 하루 5번까지.
+하루 한 번(daily, 사용자 12-30: "모아온 스킬이 있으면 하루 단위로만"): 새 스킬이 들어온 날에만 그 스킬과 비슷한 것을 찾아
+초안을 최대 2개 미리 써 두고 알림 한 건. 새 스킬이 없으면 아무것도 안 한다. 반영은 언제나 사람이 누를 때만.
 """
 from __future__ import annotations
 
@@ -23,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 DRAFT_DIR = lb.PROJECT_ROOT / "logs" / "librarian_drafts"
 DAILY_MAX = 5
+AUTO_DRAFTS = 2                    # 그중 하루 한 번 자동으로 미리 써 두는 수
+DAILY_HOUR = 6                     # 월요일 04:30 주간 작업이 끝난 뒤
 TIMEOUT = 600
 STALE_SECONDS = TIMEOUT + 120      # 서버가 도중에 재시작하면 "쓰는 중"이 남는다
 MIN_RATIO = 0.5                    # 큰 쪽 글의 절반도 안 되면 추린 게 아니라 잃은 것으로 본다
@@ -145,6 +149,54 @@ def start(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path |
     else:
         work()
     return True, "두 글을 읽고 있어요. 몇 분 걸려요"
+
+
+def daily(*, now: Optional[_dt.datetime] = None, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR,
+          state_path: Path | str = lb.STATE_PATH, vectors: Optional[Callable[[], dict]] = None,
+          call: Optional[Callable[..., Optional[str]]] = None, push: Optional[Callable[..., int]] = None) -> Optional[dict]:
+    """하루 한 번, 지난번 뒤로 들어온 스킬만. 오늘 이미 했거나 아직 이르면 None."""
+    now = now or _dt.datetime.now()
+    today = now.date().isoformat()
+    with lb._LOCK:
+        state = lb._read(state_path, {})
+        last = state.get("daily") or {}
+        if now.hour < DAILY_HOUR or last.get("date") == today:
+            return None
+        docs = {d.slug: d for d in cu.load_all(mirror_dir)}
+        first = not isinstance(last.get("seen"), list)          # 처음에는 지금 있는 것을 기준으로 적기만
+        fresh = [] if first else sorted(set(docs) - set(last["seen"]))
+        # 도중에 죽어도 같은 날 되풀이하지 않게 먼저 적는다
+        lb._write(state_path, {**state, "daily": {"date": today, "seen": sorted(set(last.get("seen") or []) | set(docs))}})
+    if not fresh:
+        return {"new": 0, "found": 0, "drafts": 0}
+    if vectors is None:
+        from scripts.analyzer import embedder
+        vectors = embedder.all_cached
+    vecs = vectors()
+    for s in [s for s in fresh if not (vecs.get(s) or {}).get("vec")][:lb.MAX_FILL]:
+        cu._reembed(s, docs[s].text)
+    pairs = [p for p in lb.same_pairs(vectors(), set(docs), limit=1000) if p["a"] in fresh or p["b"] in fresh][:lb.MAX_SAME]
+    if pairs:
+        with lb._LOCK:
+            state = lb._read(state_path, {})
+            old = [p for p in state.get("same") or [] if p["a"] in docs and p["b"] in docs]
+            have = {(p["a"], p["b"]) for p in old}
+            lb._write(state_path, {**state, "same": (old + [p for p in pairs if (p["a"], p["b"]) not in have])[-100:]})
+    ready = 0
+    for p in pairs[:AUTO_DRAFTS]:
+        key = f"{p['a']}|{p['b']}"
+        if read(key, mirror_dir=mirror_dir, draft_dir=draft_dir)["status"] == "none":
+            start(key, mirror_dir=mirror_dir, draft_dir=draft_dir, state_path=state_path, call=call, background=False)
+        ready += read(key, mirror_dir=mirror_dir, draft_dir=draft_dir)["status"] == "ready"
+    if pairs:
+        body = f"새 스킬과 비슷한 것이 {len(pairs)}쌍 있어요" + (f" · 합친 글 {ready}개를 준비했어요" if ready else "")
+        try:
+            if push is None:
+                from scripts.push import send_push as push
+            push("합칠지 정해 주세요", body, url="/librarian", tag="librarian-daily")
+        except Exception as e:  # noqa: BLE001
+            logger.warning("하루 정리 알림 실패: %s", e)
+    return {"new": len(fresh), "found": len(pairs), "drafts": ready}
 
 
 def cancel(key: str, *, mirror_dir: Path | str = cu.MIRROR_DIR, draft_dir: Path | str = DRAFT_DIR) -> tuple[bool, str]:
